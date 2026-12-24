@@ -1,2 +1,42 @@
-# daybreak
-Ebook reader
+# Daybreak
+
+A quiet EPUB reader for books you own. No store, no ads, no account.
+
+No books are included. Please only add books you have the right to use. They stay in your browser's storage on your own device.
+
+## Put it on GitHub Pages
+
+1. Create a new public repository named `daybreak`.
+2. Unzip the download. Upload everything *inside* the `daybreak` folder, keeping the folders as they are (drag them all onto GitHub's upload page).
+3. Settings → Pages → Deploy from a branch → `main` / root.
+4. Open `https://YOUR-NAME.github.io/daybreak/`.
+
+Don't upload your EPUBs to the repository: it is public.
+
+## Install it, then add books
+
+- **iPhone or iPad:** Safari → Share → **Add to Home Screen**. Open it from the new icon *before* adding books, because the installed app keeps its own storage.
+- **Mac:** Safari → **File → Add to Dock**, or the install icon in Chrome's address bar.
+
+Tap **+** and choose EPUBs from iCloud Drive. You can select many at once. On a Mac you can also drag them onto the window.
+
+## Sync
+
+Settings → Sync. Make a GitHub token with only the **gist** permission and paste it on each device. The library list, places, highlights, goals and stats sync; book files don't. On the second device, choose the same EPUB files and they pick up where you left off.
+
+A secret gist is unlisted, but anyone with its link can read it, including book titles and highlight text.
+
+## Reading
+
+- Tap the right or left side, swipe, scroll or use the arrow keys to turn pages. Tap the middle for the controls.
+- Select text to highlight it.
+- Keys: **B** bookmark, **T** chapters, **F** search, **Esc** close.
+- 100% means the end of the story: acknowledgments, excerpts and ads after it aren't counted.
+
+## Changing it
+
+Plain HTML, CSS and JavaScript with no build step. After changing any file, bump `VERSION` in `sw.js` so installed copies update.
+
+## Credits
+
+Pages are laid out by [foliate-js](https://github.com/johnfactotum/foliate-js) (MIT, with one small fix in `epub.js`), which includes zip.js. Fonts: Bricolage Grotesque, Literata and Atkinson Hyperlegible Next (SIL Open Font License, see `fonts/LICENSES.txt`).

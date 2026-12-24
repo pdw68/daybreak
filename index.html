@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Daybreak</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Scripts only from this app, so nothing inside a book can run code or phone home. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' blob:; img-src 'self' blob: data:; font-src 'self' blob: data:; media-src blob: data:; frame-src blob:; connect-src 'self' blob: https://api.github.com https://gist.githubusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#171a36">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Daybreak">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<g id="i-home"><path d="M2 18h20M5.5 14a6.5 6.5 0 0 1 13 0M12 3v2M4 7l1.4 1.4M20 7l-1.4 1.4"/></g>
+<g id="i-lib"><path d="M4 4h4v16H4zM8 4h4v16H8zM13.2 5l3.8-1 4 15.4-3.8 1z"/></g>
+<g id="i-stats"><path d="M4 20V11M10 20V5M16 20v-7M21 20H2"/></g>
+<g id="i-marks"><path d="M4 20h16M6 15.5 15.5 6a2 2 0 0 1 2.8 0l.2.2a2 2 0 0 1 0 2.8L9 18.5 5 19.5z"/></g>
+<g id="i-plus"><path d="M12 5v14M5 12h14"/></g>
+<g id="i-gear"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></g>
+<g id="i-back"><path d="m14.5 5-7 7 7 7"/></g>
+<g id="i-toc"><path d="M4 6h16M4 12h16M4 18h10"/></g>
+<g id="i-find"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></g>
+<g id="i-mark"><path d="M7 4h10v16l-5-4-5 4z"/></g>
+<g id="i-x"><path d="m6 6 12 12M18 6 6 18"/></g>
+<g id="i-cloud"><path d="M7 17a4 4 0 0 1 0-8 5.5 5.5 0 0 1 10.6 1.2A3.5 3.5 0 0 1 17.500 17M12 11v8M9.500 16.500 12 19l2.500-2.500"/></g>
+</defs></svg>
+
+<div id="app">
+  <nav id="nav" aria-label="Main"></nav>
+  <main id="main" tabindex="-1"></main>
+</div>
+
+<section id="reader" hidden aria-label="Reader">
+  <div id="r-stage"></div>
+  <div class="edge l" aria-hidden="true"></div><div class="edge r" aria-hidden="true"></div>
+  <div id="r-ribbon" aria-hidden="true"></div>
+  <p id="r-load" role="status">Opening…</p>
+  <header id="r-top">
+    <button id="r-close" class="ic" aria-label="Close book"><svg><use href="#i-back"/></svg></button>
+    <button id="r-toc" class="ic" aria-label="Chapters and bookmarks"><svg><use href="#i-toc"/></svg></button>
+    <span id="r-title"></span>
+    <button id="r-find" class="ic" aria-label="Search this book"><svg><use href="#i-find"/></svg></button>
+    <button id="r-aa" class="ic aa" aria-label="Appearance">Aa</button>
+    <button id="r-mark" class="ic" aria-label="Bookmark this page" aria-pressed="false"><svg><use href="#i-mark"/></svg></button>
+  </header>
+  <div id="r-pills"><button id="r-back" hidden></button><button id="r-done" hidden>Finish book</button></div>
+  <footer id="r-foot">
+    <div id="r-scrub"><span id="r-book"></span><input id="r-range" type="range" min="0" max="1000" aria-label="Place in book"></div>
+    <div id="r-line"><span id="r-ch"></span><span id="r-left"></span><span id="r-right"></span></div>
+    <div id="r-bar"><b></b><div id="r-ticks"></div></div>
+  </footer>
+  <div id="r-sel" hidden role="toolbar" aria-label="Selected text">
+    <button data-color="amber" style="--c:#f5b63f" aria-label="Highlight amber"></button><button data-color="rose" style="--c:#ee6f93" aria-label="Highlight rose"></button><button data-color="violet" style="--c:#9d7be0" aria-label="Highlight violet"></button><button data-color="blue" style="--c:#5aa2ee" aria-label="Highlight blue"></button>
+    <button data-a="note" class="t">Note</button><button data-a="copy" class="t">Copy</button>
+  </div>
+</section>
+
+<dialog id="sheet" aria-label="Panel"><button id="sheet-x" class="ic" aria-label="Close"><svg><use href="#i-x"/></svg></button><div id="sheet-body" tabindex="-1" autofocus></div></dialog>
+<div id="toast" role="status" hidden></div>
+<input id="file" type="file" accept=".epub,application/epub+zip" multiple hidden>
+<div id="drop" hidden>Drop EPUBs to add them</div>
+<noscript>Daybreak needs JavaScript.</noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
