@@ -1,13 +1,12 @@
 // The one place the version lives. Change it whenever you upload changed files:
 // installed copies compare it with their own to know there is an update.
 self.DAYBREAK = {
-  "version": "1.2",
+  "version": "1.3",
   "date": "2026-12-24",
   "notes": [
-    "The screen stays on while you read",
-    "The Back button fades away and waits with the other controls",
-    "Page numbers read \"page 74 of 320 in book\"",
-    "Command-F searches; Globe-F is full screen again",
-    "Room for the Mac toolbar in full screen"
+    "Add or edit a book's notes under Edit details",
+    "Highlights are grouped by book",
+    "One bar for progress and moving around, with chapter marks",
+    "Fixed: long chapter names pushed the controls off the screen"
   ]
 }

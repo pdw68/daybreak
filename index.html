@@ -44,7 +44,7 @@
   <header id="r-top">
     <button id="r-close" class="ic" aria-label="Close book"><svg><use href="#i-back"/></svg></button>
     <button id="r-toc" class="ic" aria-label="Chapters and bookmarks"><svg><use href="#i-toc"/></svg></button>
-    <span id="r-title"></span>
+    <span id="r-title"><b id="r-name"></b><small id="r-ch"></small></span>
     <button id="r-find" class="ic" aria-label="Search this book"><svg><use href="#i-find"/></svg></button>
     <button id="r-aa" class="ic aa" aria-label="Appearance">Aa</button>
     <button id="r-mark" class="ic" aria-label="Bookmark this page" aria-pressed="false"><svg><use href="#i-mark"/></svg></button>
@@ -54,7 +54,7 @@
     <div id="r-line"><span id="r-footL"></span><span id="r-footC"></span><span id="r-footR"></span></div>
     <div id="r-bar" class="r-bar"><b></b><div class="r-ticks"></div></div>
   </footer>
-  <div id="r-scrub"><div class="pair"><b id="r-ch"></b><span id="r-chinfo"></span></div><input id="r-range" type="range" min="0" max="1000" aria-label="Place in book"><div class="r-bar"><b></b><div class="r-ticks"></div></div><div class="pair"><span id="r-pct"></span><span id="r-book"></span></div></div>
+  <div id="r-scrub"><div class="pair"><span id="r-chinfo"></span><span id="r-chleft"></span></div><div id="r-slide"><div class="r-bar"><b></b><div class="r-ticks"></div></div><input id="r-range" type="range" min="0" max="1000" aria-label="Place in book"></div><div class="pair"><span id="r-pct"></span><span id="r-book"></span></div></div>
   <div id="r-sel" hidden role="toolbar" aria-label="Selected text">
     <button data-color="amber" style="--c:#f5b63f" aria-label="Highlight amber"></button><button data-color="rose" style="--c:#ee6f93" aria-label="Highlight rose"></button><button data-color="violet" style="--c:#9d7be0" aria-label="Highlight violet"></button><button data-color="blue" style="--c:#5aa2ee" aria-label="Highlight blue"></button>
     <button data-a="note" class="t">Note</button><button data-a="copy" class="t">Copy</button><button data-a="del" class="t rm" hidden>Remove</button>

@@ -69,7 +69,7 @@ export async function open(id) {
   const cum = [0]; for (const n of local.words) cum.push(cum.at(-1) + n)
   R = { id, view, local, cum, at: null, input: 0, turn: now(), jumped: null, ready: false, seen: 0, sel: null, mark: null, pages: {} }
   el.hidden = false; document.body.classList.add('reading'); el.classList.remove('chrome')
-  $('#r-title').textContent = book(id).meta.title
+  $('#r-name').textContent = book(id).meta.title
   $('#r-stage').replaceChildren(view)
   $('#r-load').hidden = false
   paint()
@@ -324,11 +324,13 @@ function show() {
   const [n, of] = chapterPages(), book_ = p < 1 ? `${fmtMins((story - from) / wpm())} left in the book` : 'You’ve reached the end'
   const say = { none: '', pct: `${Math.floor(p * 100)}%`, chpage: `${n} / ${of}`, chleft: inStory() ? `${fmtMins(m)} left in chapter` : '', bookleft: book_, chapter: inStory() ? chapter : 'After the story', page: page ? `p. ${page}` : '' }
   for (const k of ['footL', 'footC', 'footR']) $('#r-' + k).textContent = say[prefs[k]] ?? ''
-  $('#r-ch').textContent = say.chapter || book(R.id).meta.title
-  $('#r-chinfo').textContent = `Page ${n} of ${of} in this chapter${say.chleft ? `, ${fmtMins(m)} left` : ''}`
-  $('#r-pct').textContent = say.pct + (page ? `, page ${page}${R.lastPage ? ` of ${R.lastPage}` : ''} in book` : '')
+  $('#r-ch').textContent = say.chapter
+  $('#r-chinfo').textContent = `Chapter: page ${n} of ${of}`
+  $('#r-chleft').textContent = say.chleft ? `${fmtMins(m)} left` : ''
+  $('#r-pct').textContent = `Book: ${say.pct}${page ? `, page ${page}${R.lastPage ? ` of ${R.lastPage}` : ''}` : ''}`
   $('#r-range').value = Math.round(p * 1000)
-  $('#r-book').textContent = book_
+  $('#r-book').textContent = p < 1 ? `${fmtMins((story - from) / wpm())} left` : 'The end'
+  $('#r-scrub').classList.remove('drag'); $('#r-scrub').style.cssText = ''
   $('#r-done').hidden = !(status(book(R.id)) !== 'finished' && (R.at.to >= story - 1))
   const mk = here()
   $('#r-mark').setAttribute('aria-pressed', !!mk); el.classList.toggle('marked', !!mk)
@@ -485,7 +487,15 @@ $('#r-aa').onclick = () => appearance()
 $('#r-mark').onclick = () => bookmark()
 $('#r-done').onclick = () => finish()
 $('#r-back').onclick = async () => { const j = R?.jumped; if (!j) return; R.jumped = null; R.skip = true; touch(); await R.view.goTo(j.cfi); showBack() }
-$('#r-range').oninput = e => { $('#r-book').textContent = `Go to ${Math.round(e.target.value / 10)}%` }
+// while dragging, the bar follows the thumb and the top line names the chapter you'd land in
+$('#r-range').oninput = e => {
+  if (!R) return
+  const f = e.target.value / 1000, s = $('#r-scrub')
+  s.classList.add('drag'); s.style.setProperty('--p', f); s.style.setProperty('--dawn', dawn(f))
+  $('#r-chinfo').textContent = R.local.ticks.findLast(t => t[0] <= f * R.local.story + 1)?.[1] || 'Start'
+  $('#r-chleft').textContent = `Go to ${Math.round(f * 100)}%`
+}
+for (const t of ['pointerup', 'touchend']) $('#r-range').addEventListener(t, () => setTimeout(show, 700))
 $('#r-range').onchange = e => {
   const w = Math.min(e.target.value / 1000 * R.local.story, R.local.story - 1)
   let i = R.cum.findLastIndex(c => c <= w); i = Math.min(i, R.local.words.length - 1)
