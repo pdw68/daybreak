@@ -29,14 +29,19 @@ A secret gist is unlisted, but anyone with its link can read it, including book 
 ## Reading
 
 - Tap the right or left side, swipe, scroll or use the arrow keys to turn pages. Tap the middle for the controls.
-- Select text to highlight it.
+- Select text to highlight it. Tap a highlight to change its color, add a note or remove it.
+- **Aa** has themes, type, alignment and what shows at the bottom of the page.
 - Keys: **B** bookmark, **T** chapters, **F** search, **Esc** close.
 - 100% means the end of the story: acknowledgments, excerpts and ads after it aren't counted.
 
+## Updating
+
+Upload the new files over the old ones on GitHub and wait a few minutes. Then, in the app, Settings, Version, **Check for updates**. Your books and places stay put.
+
 ## Changing it
 
-Plain HTML, CSS and JavaScript with no build step. After changing any file, bump `VERSION` in `sw.js` so installed copies update.
+Plain HTML, CSS and JavaScript with no build step. After changing any file, raise the version in `version.js`. That is how installed copies know there is an update.
 
 ## Credits
 
-Pages are laid out by [foliate-js](https://github.com/johnfactotum/foliate-js) (MIT, with one small fix in `epub.js`), which includes zip.js. Fonts: Bricolage Grotesque, Literata and Atkinson Hyperlegible Next (SIL Open Font License, see `fonts/LICENSES.txt`).
+Pages are laid out by [foliate-js](https://github.com/johnfactotum/foliate-js) (MIT, with one small fix in `epub.js`), which includes zip.js. Fonts: Bricolage Grotesque, Literata, Lexend and Atkinson Hyperlegible Next (SIL Open Font License, see `fonts/LICENSES.txt`).

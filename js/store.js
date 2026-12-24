@@ -1,6 +1,6 @@
 // Everything the app remembers. Book files live in IndexedDB on this device only;
 // the "state" object (library list, places, highlights, stats, goals) is what syncs.
-export const APP = 'Daybreak'
+export const APP = self.DAYBREAK
 
 let dbp
 const db = () => dbp ??= new Promise((ok, no) => {
@@ -34,9 +34,11 @@ export const device = ls.get('daybreak:device') ?? (() => {
 
 // Per-device reading settings: a phone and a Mac want different type sizes.
 export const prefs = Object.assign({
-  theme: 'auto', font: 'literata', size: 19, leading: 1.6, margin: innerWidth < 700 ? 3 : 7, justify: true, spread: true,
+  theme: 'auto', font: 'literata', size: 19, leading: 1.6, margin: innerWidth < 700 ? 3 : 7, align: 'justify', hyphens: true, spread: true, light: 'paper', dark: 'black',
+  footL: 'pct', footC: 'none', footR: 'chpage', bar: false,
   edges: true, confetti: true, animate: true, sort: 'recent', filter: 'all',
 }, ls.get('daybreak:prefs', {}))
+if ('justify' in prefs) { prefs.align = prefs.justify ? 'justify' : 'left'; delete prefs.justify }   // from 1.0
 export const savePrefs = () => ls.set('daybreak:prefs', prefs)
 export const syncCfg = Object.assign({ token: '', gist: '', last: 0, err: '' }, ls.get('daybreak:sync', {}))
 export const saveSyncCfg = () => ls.set('daybreak:sync', syncCfg)

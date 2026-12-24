@@ -1,4 +1,4 @@
-import { S, load, save, persist, mergeIn, onChange, idb, book, books, reading, queue, status, pct, setStatus, setQueue, moveQueue, finishedIn, lastOpened, marks, dropMark, putMark,
+import { APP, S, load, save, persist, mergeIn, onChange, idb, book, books, reading, queue, status, pct, setStatus, setQueue, moveQueue, finishedIn, lastOpened, marks, dropMark, putMark,
   dayKey, addDays, daySecs, goalSecs, sum, wpm, minsLeft, streak, dailyPace, esc, fmtMins, fmtDate, plural, dawn, prefs, savePrefs, syncCfg, now } from './store.js'
 import { addFile, removeFile, removeBook, cover, loadCovers, loadHere, here } from './books.js'
 import * as reader from './reader.js'
@@ -117,7 +117,7 @@ function stats() {
 function allMarks() {
   const g = Object.groupBy(marks().filter(m => m.kind === 'highlight' && book(m.book)), m => m.book), ids = Object.keys(g).sort((a, b) => Math.max(...g[b].map(m => m.at)) - Math.max(...g[a].map(m => m.at)))
   return `<header class="page"><h1>Highlights</h1>${ids.length ? '<button class="btn quiet" data-act="export-marks">Export as Markdown</button>' : ''}</header>${ids.length
-    ? ids.map(id => `<section class="panel"><h2>${esc(book(id).meta.title)}</h2>${g[id].map(m => `<button class="hl" data-act="goto" data-id="${m.id}" style="--c:${reader.COLORS[m.color]}"><span>${esc(m.text)}</span>${m.note ? `<em>${esc(m.note)}</em>` : ''}<small>${m.chapter ? esc(m.chapter) + ', ' : ''}${Math.round(m.pct * 100)}%</small></button>`).join('')}</section>`).join('')
+    ? ids.map(id => `<section class="panel"><h2>${esc(book(id).meta.title)}</h2>${g[id].map(m => `<button class="hl" data-act="goto" data-id="${m.id}" style="--c:${reader.COLORS[m.color]}"><span>${esc(m.text)}</span>${m.note ? `<em>${esc(m.note)}</em>` : ''}<small>${m.chapter ? esc(m.chapter) + ', ' : ''}${Math.round(m.pct * 100)}%</small></button><div class="hlx"><button data-act="edit-mark" data-id="${m.id}">${m.note ? 'Edit note' : 'Add note'}</button><button class="rm" data-act="rm-mark" data-id="${m.id}">Remove</button></div>`).join('')}</section>`).join('')
     : '<p class="empty">Select text while you’re reading and pick a color. Everything you highlight collects here.</p>'}`
 }
 
@@ -196,6 +196,29 @@ function goals() {
 }
 const download = (name, text, type) => { const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([text], { type })), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000) }
 
+// ---------------------------------------------------------------- updates
+async function newest() {
+  const r = await fetch('version.js?' + now(), { cache: 'no-store' }); if (!r.ok) throw new Error('offline')
+  const t = await r.text(); return JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1))
+}
+const isNewer = (a, b) => a.localeCompare(b, undefined, { numeric: true }) > 0
+async function checkUI(b) {
+  b.disabled = true; b.textContent = 'Checking…'
+  let v; try { v = await newest() } catch { b.disabled = false; b.textContent = 'Check for updates'; return toast('Couldn’t check. Are you online?') }
+  if (!isNewer(v.version, APP.version)) { $('#verb').innerHTML = '<p class="mute">You have the latest version.</p>'; return }
+  $('#verb').innerHTML = `<div><p><b>Version ${esc(v.version)} is ready.</b></p><ul class="plain">${(v.notes ?? []).map(n => `<li>${esc(n)}</li>`).join('')}</ul><button class="btn" data-do="update">Update now</button></div>`
+}
+async function applyUpdate(b) {
+  b.disabled = true; b.textContent = 'Updating…'
+  await persist()
+  const later = () => { b.disabled = false; b.textContent = 'Update now'; toast('GitHub is still publishing the new files. Try again in a few minutes.') }
+  const reg = await navigator.serviceWorker?.getRegistration(); if (!reg) return location.reload()
+  navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true })
+  try { await reg.update() } catch { return later() }
+  const w = reg.waiting ?? reg.installing; if (!w) return later()
+  const go = () => { if (w.state === 'installed') w.postMessage('update'); else if (w.state === 'redundant') later() }
+  w.addEventListener('statechange', go); go()
+}
 async function settings() {
   const est = await navigator.storage?.estimate?.().catch(() => null)
   const syncUI = cloud.on()
@@ -207,7 +230,9 @@ async function settings() {
   sheet(`<h2>Settings</h2><h3>Sync</h3>${syncUI}
     <h3>Reading</h3><div class="row"><button class="btn quiet" data-do="look">Appearance</button><button class="btn quiet" data-do="goals">Goals</button></div>
     <h3>Backup</h3><p>Saves everything except the book files.</p><div class="row"><button class="btn quiet" data-do="save">Download backup</button><button class="btn quiet" data-do="load">Restore backup</button></div><input id="restore" type="file" accept=".json,application/json" data-change="restore" hidden>
-    <h3>Storage</h3><p class="mute">${plural(here.size, 'book')} on this device${est?.usage ? `, using ${(est.usage / 1048576).toFixed(0)} MB` : ''}.</p>`, {
+    <h3>Storage</h3><p class="mute">${plural(here.size, 'book')} on this device${est?.usage ? `, using ${(est.usage / 1048576).toFixed(0)} MB` : ''}.</p>
+    <h3>Version</h3><p id="ver">Daybreak ${APP.version}, ${fmtDate(APP.date, { month: 'long', day: 'numeric', year: 'numeric' })}</p><div class="row" id="verb"><button class="btn quiet" data-do="check">Check for updates</button></div>`, {
+    check: checkUI, update: applyUpdate,
     connect: async f => { const b = f.querySelector('button'); b.disabled = true; b.textContent = 'Connecting…'; try { await cloud.connect(new FormData(f).get('token')); toast('Sync is on'); render() } finally { settings() } },
     now: async () => { await cloud.sync(); render(); settings() }, off: () => { cloud.disconnect(); settings() },
     look: () => reader.appearance(), goals, save: () => download(`daybreak-backup-${dayKey()}.json`, JSON.stringify(S), 'application/json'),
@@ -223,6 +248,7 @@ function exportMarks() {
 const ACTS = {
   tab: go, hero: id => { hero = id; render() }, open: openBook, book: details, add: pick, settings, goals, 'export-marks': exportMarks,
   filter: id => { prefs.filter = id; savePrefs(); render() },
+  'edit-mark': id => reader.editMark(S.marks[id]), 'rm-mark': id => reader.removeMark(S.marks[id]),
   goto: async id => { const m = S.marks[id]; if (!here.has(m.book)) return details(m.book); await openBook(m.book); reader.jump(m.cfi) },
 }
 $('#app').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) ACTS[b.dataset.act](b.dataset.id) })
@@ -247,4 +273,7 @@ try {
   console.error(e)
   main.innerHTML = '<p class="empty">This browser won’t let the app store anything. Private browsing often causes that. Try a normal window.</p>'
 }
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {})
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {})
+  setTimeout(() => newest().then(v => { if (isNewer(v.version, APP.version) && !reader.isOpen() && !$('#sheet').open) toast(`Version ${v.version} is ready`, 'See update', async () => { await settings(); const b = $('[data-do=check]'); b.scrollIntoView(); checkUI(b) }) }, () => {}), 4000)
+}

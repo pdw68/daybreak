@@ -10,21 +10,21 @@ export const THEMES = {
 }
 export const FONTS = {
   literata: ['Literata', "'Literata', Georgia, serif"], newyork: ['New York', "ui-serif, 'New York', 'Iowan Old Style', Georgia, serif"], georgia: ['Georgia', 'Georgia, serif'],
-  atkinson: ['Atkinson Hyperlegible', "'Atkinson', system-ui, sans-serif"], system: ['System sans', 'system-ui, -apple-system, sans-serif'], book: ["Publisher's own", ''],
+  lexend: ['Lexend', "'Lexend', system-ui, sans-serif"], atkinson: ['Atkinson Hyperlegible', "'Atkinson', system-ui, sans-serif"], system: ['System sans', 'system-ui, -apple-system, sans-serif'], book: ["Publisher's own", ''],
 }
 export const COLORS = { amber: '#f5b63f', rose: '#ee6f93', violet: '#9d7be0', blue: '#5aa2ee' }
 
 const $ = q => document.querySelector(q)
 const el = $('#reader')
 const fontURL = f => new URL('../fonts/' + f, import.meta.url).href
-const FACES = [['Literata', 'normal', 'literata'], ['Literata', 'italic', 'literata-italic'], ['Atkinson', 'normal', 'atkinson'], ['Atkinson', 'italic', 'atkinson-italic']]
-  .map(([n, s, f]) => `@font-face{font-family:'${n}';font-style:${s};font-weight:200 900;src:url('${fontURL(f + '.woff2')}') format('woff2')}`).join('')
+const FACES = [['Literata', 'normal', 'literata'], ['Literata', 'italic', 'literata-italic'], ['Atkinson', 'normal', 'atkinson'], ['Atkinson', 'italic', 'atkinson-italic'], ['Lexend', 'normal', 'lexend']]
+  .map(([n, s, f]) => `@font-face{font-family:'${n}';font-style:${s};font-weight:${n === 'Lexend' ? '100 900' : '200 900'};src:url('${fontURL(f + '.woff2')}') format('woff2')}`).join('')
 
 let R = null          // the open book
 let onClose = () => {}
 export const whenClosed = f => onClose = f
 export const isOpen = () => !!R
-export const theme = () => prefs.theme === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dusk' : 'paper') : prefs.theme
+export const theme = () => prefs.theme === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? prefs.dark : prefs.light) : prefs.theme
 
 function css() {
   const [, bg, fg] = THEMES[theme()], fam = FONTS[prefs.font][1], dark = parseInt(bg.slice(1, 3), 16) < 128
@@ -33,8 +33,8 @@ function css() {
     body{background:none!important;color:${fg}!important;font-size:1rem!important;-webkit-text-size-adjust:none;text-size-adjust:none}
     ${fam ? `body,body :not(pre,code,kbd,samp,pre *,svg *){font-family:${fam}!important}` : ''}
     p,li,blockquote,dd,div{line-height:${prefs.leading}!important}
-    p,li,blockquote,dd{text-align:${prefs.justify ? 'justify' : 'start'};-webkit-hyphens:${prefs.justify ? 'auto' : 'manual'};hyphens:${prefs.justify ? 'auto' : 'manual'};hanging-punctuation:allow-end last;widows:2;orphans:2}
-    [align="center"],[style*="center"]{text-align:center}
+    [data-flow]{${prefs.align === 'book' ? '' : `text-align:${prefs.align === 'left' ? 'start' : 'justify'}!important;`}-webkit-hyphens:${prefs.hyphens ? 'auto' : 'manual'}!important;hyphens:${prefs.hyphens ? 'auto' : 'manual'}!important}
+    p,li,blockquote,dd{hanging-punctuation:allow-end last;widows:2;orphans:2}
     ${dark ? `body *:not(img,svg,svg *){color:inherit!important;background-color:transparent!important;border-color:currentColor}` : ''}
     a:any-link{color:${dark ? '#b9a5f0' : '#6b46b8'}!important;text-decoration-thickness:1px}
     img,svg{max-width:100%;max-height:100%}
@@ -47,7 +47,12 @@ export function paint() {
   el.style.setProperty('--page', bg); el.style.setProperty('--ink', fg)
   el.classList.toggle('dark', parseInt(bg.slice(1, 3), 16) < 128)
   el.classList.toggle('edges', prefs.edges)
-  if (R) $('meta[name=theme-color]').content = bg
+  const line = ['footL', 'footC', 'footR'].some(k => prefs[k] !== 'none')
+  $('#r-line').hidden = !line; $('#r-bar').hidden = !prefs.bar
+  el.style.setProperty('--foot', (line ? 26 : 0) + (prefs.bar ? 12 : 0) + 6 + 'px')
+  // iOS always shows its status bar, so make it the same color as the page
+  if (R) { $('meta[name=theme-color]').content = bg; document.documentElement.style.background = document.body.style.background = bg }
+  if (R) R.pages = {}
   const r = R?.view.renderer; if (!r) return
   r.setAttribute('margin', '34px')
   r.setAttribute('gap', prefs.margin + '%')
@@ -62,7 +67,7 @@ export async function open(id) {
   if (!buf || !local) throw new Error('That book is not on this device.')
   const view = document.createElement('foliate-view')
   const cum = [0]; for (const n of local.words) cum.push(cum.at(-1) + n)
-  R = { id, view, local, cum, at: null, input: 0, turn: now(), jumped: null, ready: false, seen: 0, sel: null }
+  R = { id, view, local, cum, at: null, input: 0, turn: now(), jumped: null, ready: false, seen: 0, sel: null, mark: null, pages: {} }
   el.hidden = false; document.body.classList.add('reading'); el.classList.remove('chrome')
   $('#r-title').textContent = book(id).meta.title
   $('#r-stage').replaceChildren(view)
@@ -94,6 +99,7 @@ export async function close() {
   try { r.view.close() } catch {}
   r.view.remove(); hideSel(); closeSheet()
   el.hidden = true; document.body.classList.remove('reading')
+  document.documentElement.style.background = document.body.style.background = ''
   await persist(); onClose()
 }
 
@@ -109,22 +115,31 @@ function wire(view) {
   view.addEventListener('relocate', e => moved(e.detail))
   view.addEventListener('load', ({ detail: { doc, index } }) => {
     let down = null
+    prepare(doc, view)
     doc.addEventListener('touchstart', touch, { passive: true })
     doc.addEventListener('touchend', touch, { passive: true })
     doc.addEventListener('pointerdown', e => { down = [e.screenX, e.screenY, now(), !!R?.sel] })
+    // tapping a highlight comes before anything else a tap could mean
+    doc.addEventListener('click', e => {
+      if (!R || !doc.getSelection().isCollapsed) return
+      if (R.mark) { e.preventDefault(); e.stopImmediatePropagation(); return hideSel() }
+      if (e.target.closest?.('a[href]') || (down && Math.hypot(e.screenX - down[0], e.screenY - down[1]) > 10)) return
+      const m = hit(doc, index, e.clientX, e.clientY)
+      if (m) { e.preventDefault(); e.stopImmediatePropagation(); touchMark(m) }
+    }, true)
     // the outer edges always turn the page, even where a link runs that wide
     doc.addEventListener('click', e => {
       const x = e.clientX + doc.defaultView.frameElement.getBoundingClientRect().left
       if (!R || !doc.getSelection().isCollapsed || R.sel || (x > innerWidth * .1 && x < innerWidth * .9)) return
       if (down && Math.hypot(e.screenX - down[0], e.screenY - down[1]) > 10) return
-      e.preventDefault(); e.stopImmediatePropagation(); tap(x)
+      e.preventDefault(); e.stopImmediatePropagation(); settled(() => tap(x))
     }, true)
     doc.addEventListener('click', e => {
       if (e.target.closest?.('a[href]')) return
       const moved = down && Math.hypot(e.screenX - down[0], e.screenY - down[1]) > 10, held = down && now() - down[2] > 450, had = down?.[3]
       const x = e.clientX + doc.defaultView.frameElement.getBoundingClientRect().left
-      setTimeout(() => {
-        if (!R || R.hit) { if (R) R.hit = false; return }
+      settled(() => {
+        if (!R) return
         if (moved || held || had || !doc.getSelection().isCollapsed) return
         tap(x)
       })
@@ -137,10 +152,11 @@ function wire(view) {
       t = setTimeout(() => {
         if (!R) return
         const s = doc.getSelection(), text = s.toString().trim()
-        if (s.isCollapsed || !text) return hideSel()
+        if (s.isCollapsed || !text) { if (!R.mark) hideSel(); return }
         const range = toText(s.getRangeAt(0))
         R.sel = { text: text.slice(0, 2000), cfi: view.getCFI(index, range), doc }
-        $('#r-sel').hidden = false; el.classList.remove('chrome')
+        R.mark = overlapping(doc, index, range)
+        showSel()
       }, 300)
     })
   })
@@ -148,13 +164,28 @@ function wire(view) {
     for (const m of marks(R.id)) if (m.kind === 'highlight') { const r = view.resolveNavigation(m.cfi); if (r?.index === index) view.addAnnotation({ value: m.cfi, color: m.color }) }
   })
   view.addEventListener('draw-annotation', ({ detail: { draw, annotation } }) => draw(Overlayer.highlight, { color: COLORS[annotation.color] ?? COLORS.amber }))
-  view.addEventListener('show-annotation', ({ detail: { value } }) => {
-    R.hit = true; const m = marks(R.id).find(m => m.cfi === value); if (m) editMark(m)
-    setTimeout(() => R && (R.hit = false), 50)
-  })
   view.addEventListener('link', () => leap())
   view.addEventListener('external-link', e => { e.preventDefault(); window.open(e.detail.href_, '_blank', 'noopener') })
 }
+// Note which paragraphs are ordinary running text, going by the book's own styles, so the
+// alignment setting can overrule those while centered and right-aligned lines stay put.
+function prepare(doc, view) {
+  const root = doc.documentElement, f = doc.defaultView.frameElement, was = f.style.display
+  if (!root.lang && !root.getAttribute('xml:lang')) root.lang = [view.book.metadata?.language ?? 'en'].flat()[0] || 'en'   // hyphenation needs a language
+  else if (!root.lang) root.lang = root.getAttribute('xml:lang')
+  f.style.display = 'block'
+  const run = [...doc.querySelectorAll('p,li,blockquote,dd,div')].filter(n => /^(justify|start|left|-webkit-auto|-webkit-left)$/.test(doc.defaultView.getComputedStyle(n).textAlign))
+  for (const n of run) n.setAttribute('data-flow', '')
+  f.style.display = was
+}
+// highlights in this section, with where they are on the page
+const placed = (doc, index) => marks(R.id).filter(m => m.kind === 'highlight').flatMap(m => {
+  try { const r = R.view.resolveNavigation(m.cfi); return r?.index === index ? [[m, r.anchor(doc)]] : [] } catch { return [] }
+})
+const hit = (doc, index, x, y) => placed(doc, index).findLast(([, r]) => [...r.getClientRects()].some(b => x >= b.left - 4 && x <= b.right + 4 && y >= b.top - 5 && y <= b.bottom + 5))?.[0] ?? null
+const overlapping = (doc, index, range) => placed(doc, index).findLast(([, r]) => range.compareBoundaryPoints(Range.END_TO_START, r) < 0 && range.compareBoundaryPoints(Range.START_TO_END, r) > 0)?.[0] ?? null
+// Lifting a finger makes the engine re-center the page on the next frame; act after that.
+const settled = f => requestAnimationFrame(() => requestAnimationFrame(() => { if (R) f() }))
 let wheelAt = 0
 function wheel(t) {
   t.addEventListener('wheel', e => {
@@ -167,7 +198,12 @@ function tap(x) {
   const w = innerWidth
   if (x < w * .28) prev(); else if (x > w * .72) next(); else el.classList.toggle('chrome')
 }
-$('#r-stage').addEventListener('click', e => { if (R) tap(e.clientX) })
+// taps outside the text itself: the margins, the page-edge strips and the footer
+el.addEventListener('click', e => {
+  if (!R || e.target.closest('button,input,#r-top,#r-scrub,#r-sel,#r-pills')) return
+  if (R.mark || R.sel) return clearSel()
+  tap(e.clientX)
+})
 function keys(e) {
   if (!R || document.querySelector('dialog[open]') || e.metaKey || e.ctrlKey || e.altKey || /input|textarea|select/i.test(e.target.tagName ?? '')) return
   const k = e.key
@@ -246,7 +282,7 @@ function finish() {
 
 // ---- what's on the page around the text
 function drawTicks() {
-  $('#r-ticks').innerHTML = R.local.ticks.map(([w]) => `<i style="left:${(w / R.local.story * 100).toFixed(2)}%"></i>`).join('')
+  for (const t of document.querySelectorAll('.r-ticks')) t.innerHTML = R.local.ticks.map(([w]) => `<i style="left:${(w / R.local.story * 100).toFixed(2)}%"></i>`).join('')
 }
 function show() {
   if (!R?.at) return
@@ -254,14 +290,31 @@ function show() {
   el.style.setProperty('--p', p); el.style.setProperty('--dawn', dawn(p))
   const nextTick = R.local.ticks.find(t => t[0] > from + 1)?.[0] ?? story
   const m = Math.max(0, nextTick - from) / wpm()
-  $('#r-ch').textContent = inStory() ? chapter : 'After the story'
-  $('#r-left').textContent = inStory() ? `${fmtMins(m)} left in chapter` : ''
-  $('#r-right').textContent = `${page && /^\d+$/.test(page) ? `page ${page}, ` : ''}${Math.floor(p * 100)}%`
+  const [n, of] = chapterPages(), book_ = p < 1 ? `${fmtMins((story - from) / wpm())} left in the book` : 'You’ve reached the end'
+  const say = { none: '', pct: `${Math.floor(p * 100)}%`, chpage: `${n} / ${of}`, chleft: inStory() ? `${fmtMins(m)} left in chapter` : '', bookleft: book_, chapter: inStory() ? chapter : 'After the story', page: page ? `p. ${page}` : '' }
+  for (const k of ['footL', 'footC', 'footR']) $('#r-' + k).textContent = say[prefs[k]] ?? ''
+  $('#r-ch').textContent = say.chapter || book(R.id).meta.title
+  $('#r-chinfo').textContent = `Page ${n} of ${of} in this chapter${say.chleft ? `, ${fmtMins(m)} left` : ''}`
+  $('#r-pct').textContent = say.pct + (page ? `, printed page ${page}` : '')
   $('#r-range').value = Math.round(p * 1000)
-  $('#r-book').textContent = p < 1 ? `${fmtMins((story - from) / wpm())} left in the book` : 'You’ve reached the end'
+  $('#r-book').textContent = book_
   $('#r-done').hidden = !(status(book(R.id)) !== 'finished' && (R.at.to >= story - 1))
   const mk = here()
   $('#r-mark').setAttribute('aria-pressed', !!mk); el.classList.toggle('marked', !!mk)
+}
+// Page x of y in the chapter. A chapter split over several files is counted exactly for the
+// files already seen at this text size, and estimated from word counts for the rest.
+function chapterPages() {
+  const { cum, at: { index: i, from }, local: { words, ticks } } = R, size = R.raw?.size || 1, mine = Math.max(1, Math.round(1 / size))
+  R.pages[i] = mine
+  const start = ticks.findLast(t => t[0] <= cum[i])?.[0] ?? 0, end = ticks.find(t => t[0] > cum[i])?.[0] ?? (from < R.local.story ? R.local.story : cum.at(-1))
+  // words on a typical page: learned from proper text, not from an illustration or title page
+  if (mine > 2) R.per = words[i] / mine
+  const per = Math.max(40, R.per ?? 170), count = j => R.pages[j] ?? Math.max(1, Math.ceil(words[j] / per))
+  let before = 0, total = mine
+  for (let j = i - 1; j >= 0 && cum[j] >= start && words[j]; j--) { before += count(j); total += count(j) }
+  for (let j = i + 1; j < words.length && cum[j] < end; j++) if (words[j]) total += count(j)
+  return [before + Math.min(mine, Math.round((R.raw?.fraction ?? 0) / size) + 1), total]
 }
 const here = () => marks(R.id).find(m => m.kind === 'bookmark' && m.pct >= R.at.pct - 1e-6 && m.pct * R.local.story < Math.max(R.at.to, R.at.from + 1))
 function bookmark() {
@@ -286,7 +339,23 @@ function toText(r) {
   o.setStart(a, a === r.startContainer ? r.startOffset : 0); o.setEnd(z, z === r.endContainer ? r.endOffset : z.length)
   return o
 }
-const hideSel = () => { $('#r-sel').hidden = true; if (R) R.sel = null }
+const hideSel = () => { $('#r-sel').hidden = true; if (R) R.sel = R.mark = null }
+function showSel() {
+  const m = R.mark
+  for (const b of document.querySelectorAll('#r-sel [data-color]')) b.setAttribute('aria-pressed', m?.color === b.dataset.color)
+  $('#r-sel [data-a=del]').hidden = !m
+  $('#r-sel').hidden = false; el.classList.remove('chrome')
+}
+function touchMark(m) { R.sel = null; R.mark = m; showSel() }
+function recolor(m, color) { m = putMark({ ...m, color }); R?.view.addAnnotation({ value: m.cfi, color }); return m }
+export function removeMark(m) {
+  dropMark(m.id)
+  if (R?.id === m.book && m.kind === 'highlight') R.view.deleteAnnotation({ value: m.cfi })
+  if (R) show()
+  toast(m.kind === 'highlight' ? 'Highlight removed' : 'Bookmark removed', 'Undo', () => {
+    putMark({ ...m }); if (R?.id === m.book) { if (m.kind === 'highlight') R.view.addAnnotation({ value: m.cfi, color: m.color }); show() }
+  })
+}
 const clearSel = () => { R?.view.deselect(); hideSel() }
 function highlight(color, note) {
   const s = R?.sel; if (!s) return
@@ -295,14 +364,14 @@ function highlight(color, note) {
   R.view.addAnnotation({ value: m.cfi, color }); clearSel()
   if (note) editMark(m)
 }
-function editMark(m) {
+export function editMark(m) {
   sheet(`<h2>Highlight</h2><blockquote style="--c:${COLORS[m.color]}">${esc(m.text)}</blockquote>
     <div class="swatches">${Object.entries(COLORS).map(([k, c]) => `<button data-do="color" data-v="${k}" style="--c:${c}" aria-label="${k}" aria-pressed="${k === m.color}"></button>`).join('')}</div>
     <label class="field">Note<textarea id="note" rows="4">${esc(m.note)}</textarea></label>
     <div class="row"><button class="btn" data-do="ok">Save note</button><button class="btn quiet" data-do="copy">Copy</button><button class="btn quiet danger" data-do="del">Remove highlight</button></div>`, {
-    color: b => { m = putMark({ ...m, color: b.dataset.v, note: $('#note').value }); R.view.addAnnotation({ value: m.cfi, color: m.color }); document.querySelectorAll('.swatches button').forEach(x => x.setAttribute('aria-pressed', x === b)) },
+    color: b => { m = putMark({ ...m, color: b.dataset.v, note: $('#note').value }); if (R) R.view.addAnnotation({ value: m.cfi, color: m.color }); document.querySelectorAll('.swatches button').forEach(x => x.setAttribute('aria-pressed', x === b)) },
     ok: () => { putMark({ ...m, note: $('#note').value.trim() }); closeSheet() },
-    copy: () => copy(m.text), del: () => { dropMark(m.id); R.view.deleteAnnotation({ value: m.cfi }); closeSheet() },
+    copy: () => copy(m.text), del: () => { closeSheet(); removeMark(m) },
   })
 }
 export const copy = t => navigator.clipboard?.writeText(t).then(() => toast('Copied'), () => toast('Copying was blocked by the browser'))
@@ -313,8 +382,8 @@ function contents(tab = 'chapters') {
   const flat = []; const walk = (a, d) => a?.forEach(t => { flat.push({ ...t, d }); walk(t.subitems, d + 1) }); walk(R.view.book.toc, 0)
   const curLabel = R.at.chapter
   const ch = flat.map((t, i) => `<li><button data-do="href" data-v="${i}" style="padding-left:${t.d * 18}px" ${t.label?.trim() === curLabel ? 'aria-current="true"' : ''}>${esc(t.label?.trim() || 'Untitled')}</button></li>`).join('')
-  const mk = marks(R.id).map(m => `<li><button data-do="mark" data-v="${m.id}"><span class="mk" style="--c:${COLORS[m.color] ?? 'var(--mute)'}">${esc(m.text || 'Bookmark')}</span>${m.note ? `<em>${esc(m.note)}</em>` : ''}<small>${m.kind === 'bookmark' ? 'Bookmark' : 'Highlight'} at ${Math.round(m.pct * 100)}%${m.chapter ? ', ' + esc(m.chapter) : ''}</small></button></li>`).join('')
-  const tabs = [['chapters', 'Chapters'], ['marks', 'Bookmarks'], ['search', 'Search']]
+  const mk = marks(R.id).map(m => `<li class="two"><button data-do="mark" data-v="${m.id}"><span class="mk" style="--c:${COLORS[m.color] ?? 'var(--mute)'}">${esc(m.text || 'Bookmark')}</span>${m.note ? `<em>${esc(m.note)}</em>` : ''}<small>${m.kind === 'bookmark' ? 'Bookmark' : 'Highlight'} at ${Math.round(m.pct * 100)}%${m.chapter ? ', ' + esc(m.chapter) : ''}</small></button><button class="rm" data-do="rm" data-v="${m.id}">Remove</button></li>`).join('')
+  const tabs = [['chapters', 'Chapters'], ['marks', 'Marks'], ['search', 'Search']]
   let run = 0
   sheet(`<div class="tabs" role="tablist">${tabs.map(([k, n]) => `<button role="tab" data-do="tab" data-v="${k}" aria-selected="${k === tab}">${n}</button>`).join('')}</div>
     <div data-tab="chapters"><ul class="list">${ch || '<li class="mute">This book has no table of contents.</li>'}</ul></div>
@@ -323,6 +392,7 @@ function contents(tab = 'chapters') {
     tab: b => setTab(b.dataset.v),
     href: b => { closeSheet(); go(flat[b.dataset.v].href) },
     mark: b => { closeSheet(); go(S.marks[b.dataset.v].cfi) },
+    rm: b => { removeMark(S.marks[b.dataset.v]); b.closest('li').remove() },
     hit: b => { closeSheet(); go(b.dataset.v) },
     find: async () => {
       const q = $('#find').value.trim(), me = ++run; if (!q) return
@@ -341,25 +411,33 @@ function contents(tab = 'chapters') {
 }
 
 // ---- type and theme
+const INFO = { none: 'Nothing', pct: 'Percent of book', chpage: 'Page in chapter', chleft: 'Time left in chapter', bookleft: 'Time left in book', chapter: 'Chapter name', page: 'Printed page number' }
 export function appearance() {
   const sw = Object.entries(THEMES).map(([k, [n, bg, fg]]) => `<button data-do="theme" data-v="${k}" style="background:${bg};color:${fg}" aria-pressed="${prefs.theme === k}"><b>Aa</b>${n}</button>`).join('')
   const step = (k, n, v) => `<div class="setting"><span>${n}</span><span class="stepper"><button data-do="step" data-k="${k}" data-v="-1" aria-label="Less ${n.toLowerCase()}">−</button><output id="o-${k}">${v}</output><button data-do="step" data-k="${k}" data-v="1" aria-label="More ${n.toLowerCase()}">+</button></span></div>`
   const tog = (k, n) => `<label class="setting"><span>${n}</span><input type="checkbox" class="switch" data-change="tog" data-k="${k}" ${prefs[k] ? 'checked' : ''}></label>`
+  const pick = (k, n, o) => `<label class="setting"><span>${n}</span><select data-change="pick" data-k="${k}">${Object.entries(o).map(([v, t]) => `<option value="${v}" ${prefs[k] === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`
+  const names = Object.fromEntries(Object.entries(THEMES).map(([k, [n]]) => [k, n]))
   const L = { size: v => v + ' px', leading: v => v.toFixed(1), margin: v => ({ 3: 'Slim', 5: 'Snug', 7: 'Normal', 9: 'Roomy', 11: 'Wide' }[v]) }
   const B = { size: [13, 34, 1], leading: [1.2, 2.2, .1], margin: [3, 11, 2] }
-  const apply = () => { savePrefs(); paint() }
+  const apply = () => { savePrefs(); paint(); show(); $('#modes').hidden = prefs.theme !== 'auto' }
   sheet(`<h2>Appearance</h2><div class="themes">${sw}</div>
     <label class="setting"><span>Match the system’s light or dark mode</span><input type="checkbox" class="switch" data-change="auto" ${prefs.theme === 'auto' ? 'checked' : ''}></label>
+    <div id="modes" ${prefs.theme === 'auto' ? '' : 'hidden'}>${pick('light', 'In light mode', names)}${pick('dark', 'In dark mode', names)}</div>
     <label class="setting"><span>Typeface</span><select data-change="font">${Object.entries(FONTS).map(([k, [n]]) => `<option value="${k}" ${prefs.font === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     ${step('size', 'Text size', L.size(prefs.size))}${step('leading', 'Line spacing', L.leading(prefs.leading))}${step('margin', 'Margins', L.margin(prefs.margin))}
-    ${tog('justify', 'Justify text')}${tog('spread', 'Two pages side by side on wide screens')}${tog('edges', 'Show page edges')}${tog('animate', 'Slide between pages')}${tog('confetti', 'Confetti at 25, 50, 75 and 100%')}`, {
+    ${pick('align', 'Text alignment', { justify: 'Justified', left: 'Left', book: "Publisher's own" })}${tog('hyphens', 'Hyphenate long words')}
+    <h3>Always on the page</h3><p class="mute">Everything else appears when you tap the middle of the page.</p>
+    ${pick('footL', 'Bottom left', INFO)}${pick('footC', 'Bottom middle', INFO)}${pick('footR', 'Bottom right', INFO)}${tog('bar', 'Progress bar')}${tog('edges', 'Page edges')}
+    <h3>Pages</h3>${tog('spread', 'Two pages side by side on wide screens')}${tog('animate', 'Slide between pages')}${tog('confetti', 'Confetti at 25, 50, 75 and 100%')}`, {
     theme: b => { prefs.theme = b.dataset.v; apply(); document.querySelectorAll('.themes button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('[data-change=auto]').checked = false },
     auto: i => { prefs.theme = i.checked ? 'auto' : theme(); apply(); document.querySelectorAll('.themes button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === prefs.theme)) },
+    pick: i => { prefs[i.dataset.k] = i.value; apply() },
     font: i => { prefs.font = i.value; apply() }, tog: i => { prefs[i.dataset.k] = i.checked; apply() },
     step: b => { const k = b.dataset.k, [lo, hi, s] = B[k]; prefs[k] = +Math.max(lo, Math.min(hi, prefs[k] + s * b.dataset.v)).toFixed(1); $('#o-' + k).textContent = L[k](prefs[k]); apply() },
   }, { clear: true })
 }
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paint)
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (R) paint() })
 
 // after a sync, offer to jump if another device is ahead
 export function pulled() {
@@ -385,7 +463,14 @@ $('#r-range').onchange = e => {
 }
 $('#r-sel').addEventListener('pointerdown', e => e.preventDefault())
 $('#r-sel').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b || !R?.sel) return
+  const b = e.target.closest('button'), m = R?.mark; if (!b || !(R?.sel || m)) return
+  if (m) {   // an existing highlight
+    if (b.dataset.color) recolor(m, b.dataset.color)
+    else if (b.dataset.a === 'note') editMark(m)
+    else if (b.dataset.a === 'copy') copy(m.text)
+    else if (b.dataset.a === 'del') removeMark(m)
+    return clearSel()
+  }
   if (b.dataset.color) highlight(b.dataset.color)
   else if (b.dataset.a === 'note') highlight('amber', true)
   else if (b.dataset.a === 'copy') { copy(R.sel.text); clearSel() }
