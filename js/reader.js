@@ -83,11 +83,12 @@ export async function open(id) {
     if (!R.at) { await view.goToFraction(0) }
   } catch (e) { console.error(e); close(); throw new Error('This book could not be opened.') }
   if (!R) return
-  R.ready = true; R.turn = now()
+  R.ready = true; R.turn = now(); stayAwake()
   $('#r-load').hidden = true
   const b = book(id)
   b.opened = { at: now() }
   if (status(b) === 'unread') setStatus(b, 'reading'); else save()
+  R.lastPage = Math.max(0, ...(view.book.pageList ?? []).map(p => /^\d+$/.test(p.label?.trim()) ? +p.label : 0))
   drawTicks(); show()
   view.renderer.focusView?.()
 }
@@ -95,7 +96,7 @@ export async function open(id) {
 export async function close() {
   if (!R) return
   settle(0)
-  const r = R; R = null
+  const r = R; R = null; sleepy(); showBack()
   try { r.view.close() } catch {}
   r.view.remove(); hideSel(); closeSheet()
   el.hidden = true; document.body.classList.remove('reading')
@@ -103,8 +104,27 @@ export async function close() {
   await persist(); onClose()
 }
 
+// ---- keeping the screen on
+// Held while a page is being read, and let go once nobody has touched the page for a while,
+// so a phone left on the nightstand still goes to sleep.
+let lock = null, asking = false, idle
+async function stayAwake() {
+  clearTimeout(idle)
+  if (!R || !prefs.awake || !navigator.wakeLock) return sleepy()
+  if (prefs.awake < 999) idle = setTimeout(sleepy, prefs.awake * 60000)
+  if (lock || asking || document.hidden) return
+  asking = true
+  try {
+    const l = await navigator.wakeLock.request('screen')
+    lock = l; l.addEventListener('release', () => { if (lock === l) lock = null })
+    if (!R || !prefs.awake) sleepy()
+  } catch {}   // refused, for example in Low Power Mode: the next tap asks again
+  asking = false
+}
+function sleepy() { clearTimeout(idle); const l = lock; lock = null; l?.release().catch(() => {}) }
+
 // ---- turning pages
-const touch = () => { if (R) R.input = now() }
+const touch = () => { if (R) { R.input = now(); stayAwake() } }
 function next() { touch(); if (lastPage()) return finish(); R.view.goRight() }
 function prev() { touch(); R.view.goLeft() }
 const lastPage = () => R.at && R.at.to >= R.cum.at(-1) - 1
@@ -196,6 +216,7 @@ function wheel(t) {
 wheel($('#r-stage'))
 function tap(x) {
   const w = innerWidth
+  stayAwake()
   if (x < w * .28) prev(); else if (x > w * .72) next(); else el.classList.toggle('chrome')
 }
 // taps outside the text itself: the margins, the page-edge strips and the footer
@@ -205,20 +226,30 @@ el.addEventListener('click', e => {
   tap(e.clientX)
 })
 function keys(e) {
-  if (!R || document.querySelector('dialog[open]') || e.metaKey || e.ctrlKey || e.altKey || /input|textarea|select/i.test(e.target.tagName ?? '')) return
+  if (!R || document.querySelector('dialog[open]')) return
+  // Command-F (Control-F elsewhere) searches the book. Globe-F and Control-Command-F are the Mac's own full screen keys.
+  if (e.key.toLowerCase() === 'f' && !e.altKey && !e.shiftKey && (e.metaKey !== e.ctrlKey)) { e.preventDefault(); return contents('search') }
+  if (e.getModifierState?.('Fn') && e.key.length === 1) return
+  if (e.metaKey || e.ctrlKey || e.altKey || /input|textarea|select/i.test(e.target.tagName ?? '')) return
   const k = e.key
   if (['ArrowRight', 'PageDown', ' ', 'ArrowDown'].includes(k) && !(k === ' ' && e.shiftKey)) next()
   else if (['ArrowLeft', 'PageUp', 'ArrowUp'].includes(k) || k === ' ') prev()
   else if (k === 'Escape') R.sel ? clearSel() : close()
-  else if (k === 'b') bookmark(); else if (k === 't') contents(); else if (k === 'f') contents('search')
+  else if (k === 'b') bookmark(); else if (k === 't') contents(); else if (k === '/') contents('search')
   else return
   e.preventDefault()
 }
 addEventListener('keydown', keys)
 
 // jumping around isn't reading: remember where we were and don't count the words
-function leap() { if (!R?.at) return; touch(); settle(0); R.jumped = { cfi: R.at.cfi, pct: R.at.pct }; R.skip = true; showBack() }
-const showBack = () => { const b = $('#r-back'); b.hidden = !R?.jumped; if (R?.jumped) b.textContent = `Back to ${Math.round(R.jumped.pct * 100)}%` }
+function leap() { if (!R?.at) return; touch(); settle(0); R.jumped = { cfi: R.at.cfi, pct: R.at.pct }; R.skip = true; R.seen = 0; showBack() }
+// Shows for a few seconds after a jump, then only along with the other controls.
+let fade
+function showBack() {
+  const b = $('#r-back'); clearTimeout(fade)
+  b.hidden = !R?.jumped; b.classList.toggle('fresh', !!R?.jumped)
+  if (R?.jumped) { b.textContent = `Back to ${Math.round(R.jumped.pct * 100)}%`; fade = setTimeout(() => b.classList.remove('fresh'), 6000) }
+}
 async function go(target) { leap(); await R.view.goTo(target); el.classList.remove('chrome') }
 
 // give credit for the time since the last page turn
@@ -231,7 +262,7 @@ function settle(words) {
 }
 document.addEventListener('visibilitychange', () => {
   if (!R) return
-  if (document.hidden) { settle(0); R.away = true; persist() } else { R.away = false; R.turn = now() }
+  if (document.hidden) { settle(0); R.away = true; persist() } else { R.away = false; R.turn = now(); stayAwake() }
 })
 
 function moved(d) {
@@ -245,7 +276,7 @@ function moved(d) {
     const step = from - old.from, jump = R.skip || Math.abs(step) > 2500
     R.skip = false
     if (!jump) settle(step > 0 ? step : 0); else R.turn = now()
-    if (!jump && R.jumped && ++R.seen > 4) { R.jumped = null; R.seen = 0; showBack() }
+    if (!jump && R.jumped && ++R.seen > 15) { R.jumped = null; R.seen = 0; showBack() }
     const b = book(R.id)
     b.pos = { cfi: d.cfi, pct: +p.toFixed(5), at: now() }
     save()
@@ -295,7 +326,7 @@ function show() {
   for (const k of ['footL', 'footC', 'footR']) $('#r-' + k).textContent = say[prefs[k]] ?? ''
   $('#r-ch').textContent = say.chapter || book(R.id).meta.title
   $('#r-chinfo').textContent = `Page ${n} of ${of} in this chapter${say.chleft ? `, ${fmtMins(m)} left` : ''}`
-  $('#r-pct').textContent = say.pct + (page ? `, printed page ${page}` : '')
+  $('#r-pct').textContent = say.pct + (page ? `, page ${page}${R.lastPage ? ` of ${R.lastPage}` : ''} in book` : '')
   $('#r-range').value = Math.round(p * 1000)
   $('#r-book').textContent = book_
   $('#r-done').hidden = !(status(book(R.id)) !== 'finished' && (R.at.to >= story - 1))
@@ -411,12 +442,12 @@ function contents(tab = 'chapters') {
 }
 
 // ---- type and theme
-const INFO = { none: 'Nothing', pct: 'Percent of book', chpage: 'Page in chapter', chleft: 'Time left in chapter', bookleft: 'Time left in book', chapter: 'Chapter name', page: 'Printed page number' }
+const INFO = { none: 'Nothing', pct: 'Percent of book', chpage: 'Page in chapter', chleft: 'Time left in chapter', bookleft: 'Time left in book', chapter: 'Chapter name', page: 'Page in book' }
 export function appearance() {
   const sw = Object.entries(THEMES).map(([k, [n, bg, fg]]) => `<button data-do="theme" data-v="${k}" style="background:${bg};color:${fg}" aria-pressed="${prefs.theme === k}"><b>Aa</b>${n}</button>`).join('')
   const step = (k, n, v) => `<div class="setting"><span>${n}</span><span class="stepper"><button data-do="step" data-k="${k}" data-v="-1" aria-label="Less ${n.toLowerCase()}">−</button><output id="o-${k}">${v}</output><button data-do="step" data-k="${k}" data-v="1" aria-label="More ${n.toLowerCase()}">+</button></span></div>`
   const tog = (k, n) => `<label class="setting"><span>${n}</span><input type="checkbox" class="switch" data-change="tog" data-k="${k}" ${prefs[k] ? 'checked' : ''}></label>`
-  const pick = (k, n, o) => `<label class="setting"><span>${n}</span><select data-change="pick" data-k="${k}">${Object.entries(o).map(([v, t]) => `<option value="${v}" ${prefs[k] === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`
+  const pick = (k, n, o) => `<label class="setting"><span>${n}</span><select data-change="pick" data-k="${k}">${Object.entries(o).map(([v, t]) => `<option value="${v}" ${String(prefs[k]) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`
   const names = Object.fromEntries(Object.entries(THEMES).map(([k, [n]]) => [k, n]))
   const L = { size: v => v + ' px', leading: v => v.toFixed(1), margin: v => ({ 3: 'Slim', 5: 'Snug', 7: 'Normal', 9: 'Roomy', 11: 'Wide' }[v]) }
   const B = { size: [13, 34, 1], leading: [1.2, 2.2, .1], margin: [3, 11, 2] }
@@ -429,10 +460,10 @@ export function appearance() {
     ${pick('align', 'Text alignment', { justify: 'Justified', left: 'Left', book: "Publisher's own" })}${tog('hyphens', 'Hyphenate long words')}
     <h3>Always on the page</h3><p class="mute">Everything else appears when you tap the middle of the page.</p>
     ${pick('footL', 'Bottom left', INFO)}${pick('footC', 'Bottom middle', INFO)}${pick('footR', 'Bottom right', INFO)}${tog('bar', 'Progress bar')}${tog('edges', 'Page edges')}
-    <h3>Pages</h3>${tog('spread', 'Two pages side by side on wide screens')}${tog('animate', 'Slide between pages')}${tog('confetti', 'Confetti at 25, 50, 75 and 100%')}`, {
+    <h3>Pages</h3>${tog('spread', 'Two pages side by side on wide screens')}${tog('animate', 'Slide between pages')}${navigator.wakeLock ? pick('awake', 'Keep the screen on', { 0: 'Don’t', 5: '5 min a page', 10: '10 min a page', 20: '20 min a page', 999: 'While a book is open' }) : ''}${tog('confetti', 'Confetti at 25, 50, 75 and 100%')}`, {
     theme: b => { prefs.theme = b.dataset.v; apply(); document.querySelectorAll('.themes button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('[data-change=auto]').checked = false },
     auto: i => { prefs.theme = i.checked ? 'auto' : theme(); apply(); document.querySelectorAll('.themes button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === prefs.theme)) },
-    pick: i => { prefs[i.dataset.k] = i.value; apply() },
+    pick: i => { prefs[i.dataset.k] = i.dataset.k === 'awake' ? +i.value : i.value; apply(); stayAwake() },
     font: i => { prefs.font = i.value; apply() }, tog: i => { prefs[i.dataset.k] = i.checked; apply() },
     step: b => { const k = b.dataset.k, [lo, hi, s] = B[k]; prefs[k] = +Math.max(lo, Math.min(hi, prefs[k] + s * b.dataset.v)).toFixed(1); $('#o-' + k).textContent = L[k](prefs[k]); apply() },
   }, { clear: true })
@@ -453,7 +484,7 @@ $('#r-find').onclick = () => contents('search')
 $('#r-aa').onclick = () => appearance()
 $('#r-mark').onclick = () => bookmark()
 $('#r-done').onclick = () => finish()
-$('#r-back').onclick = async () => { const j = R.jumped; R.jumped = null; R.skip = true; touch(); await R.view.goTo(j.cfi); showBack() }
+$('#r-back').onclick = async () => { const j = R?.jumped; if (!j) return; R.jumped = null; R.skip = true; touch(); await R.view.goTo(j.cfi); showBack() }
 $('#r-range').oninput = e => { $('#r-book').textContent = `Go to ${Math.round(e.target.value / 10)}%` }
 $('#r-range').onchange = e => {
   const w = Math.min(e.target.value / 1000 * R.local.story, R.local.story - 1)

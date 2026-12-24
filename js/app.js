@@ -255,6 +255,11 @@ $('#app').addEventListener('click', e => { const b = e.target.closest('[data-act
 main.addEventListener('input', e => { if (e.target.id === 'q') { query = e.target.value; $('#shelf').innerHTML = shelf() } })
 main.addEventListener('change', e => { if (e.target.dataset.pref) { prefs[e.target.dataset.pref] = e.target.value; savePrefs(); render() } })
 
+// Mac web app in Safari, filling the screen: leave room for the toolbar Safari may draw on top
+const mac = /Macintosh/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent) && !navigator.maxTouchPoints && matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches
+const fit = () => document.documentElement.classList.toggle('macfull', mac && screen.height - innerHeight < 100)
+addEventListener('resize', fit); fit()
+
 let depth = 0
 const hasFiles = e => e.dataTransfer?.types?.includes('Files') && !reader.isOpen()
 addEventListener('dragenter', e => { if (hasFiles(e)) { depth++; $('#drop').hidden = false } })
