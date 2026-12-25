@@ -1,6 +1,7 @@
 import '../vendor/foliate/view.js'
 import { Overlayer } from '../vendor/foliate/overlayer.js'
 import { S, idb, book, now, save, persist, prefs, savePrefs, marks, putMark, dropMark, credit, wpm, status, setStatus, pct as bookPct, esc, fmtMins, plural, dawn, queue, streak, lastOpened } from './store.js'
+import { words } from './books.js'
 import { confetti } from './confetti.js'
 import { sheet, toast, closeSheet } from './ui.js'
 
@@ -141,16 +142,16 @@ function wire(view) {
     doc.addEventListener('pointerdown', e => { down = [e.screenX, e.screenY, now(), !!R?.sel] })
     // tapping a highlight comes before anything else a tap could mean
     doc.addEventListener('click', e => {
-      if (!R || !doc.getSelection().isCollapsed) return
+      if (!R || doc.getSelection()?.isCollapsed === false) return
       if (R.mark) { e.preventDefault(); e.stopImmediatePropagation(); return hideSel() }
       if (e.target.closest?.('a[href]') || (down && Math.hypot(e.screenX - down[0], e.screenY - down[1]) > 10)) return
       const m = hit(doc, index, e.clientX, e.clientY)
-      if (m) { e.preventDefault(); e.stopImmediatePropagation(); touchMark(m) }
+      if (m) { e.preventDefault(); e.stopImmediatePropagation(); touchMark(m, doc, index) }
     }, true)
     // the outer edges always turn the page, even where a link runs that wide
     doc.addEventListener('click', e => {
       const x = e.clientX + doc.defaultView.frameElement.getBoundingClientRect().left
-      if (!R || !doc.getSelection().isCollapsed || R.sel || (x > innerWidth * .1 && x < innerWidth * .9)) return
+      if (!R || doc.getSelection()?.isCollapsed === false || R.sel || (x > innerWidth * .1 && x < innerWidth * .9)) return
       if (down && Math.hypot(e.screenX - down[0], e.screenY - down[1]) > 10) return
       e.preventDefault(); e.stopImmediatePropagation(); settled(() => tap(x))
     }, true)
@@ -160,7 +161,7 @@ function wire(view) {
       const x = e.clientX + doc.defaultView.frameElement.getBoundingClientRect().left
       settled(() => {
         if (!R) return
-        if (moved || held || had || !doc.getSelection().isCollapsed) return
+        if (moved || held || had || doc.getSelection()?.isCollapsed === false) return
         tap(x)
       })
     })
@@ -171,12 +172,13 @@ function wire(view) {
       clearTimeout(t)
       t = setTimeout(() => {
         if (!R) return
-        const s = doc.getSelection(), text = s.toString().trim()
+        const s = doc.getSelection(); if (!s) return   // the page was swapped out meanwhile
+        const text = s.toString().trim()
         if (s.isCollapsed || !text) { if (!R.mark) hideSel(); return }
         const range = toText(s.getRangeAt(0))
         R.sel = { text: text.slice(0, 2000), cfi: view.getCFI(index, range), doc }
         R.mark = overlapping(doc, index, range)
-        showSel()
+        showSel(range)
       }, 300)
     })
   })
@@ -228,14 +230,14 @@ el.addEventListener('click', e => {
 function keys(e) {
   if (!R || document.querySelector('dialog[open]')) return
   // Command-F (Control-F elsewhere) searches the book. Globe-F and Control-Command-F are the Mac's own full screen keys.
-  if (e.key.toLowerCase() === 'f' && !e.altKey && !e.shiftKey && (e.metaKey !== e.ctrlKey)) { e.preventDefault(); return contents('search') }
+  if (e.key.toLowerCase() === 'f' && !e.altKey && !e.shiftKey && (e.metaKey !== e.ctrlKey)) { e.preventDefault(); return search() }
   if (e.getModifierState?.('Fn') && e.key.length === 1) return
   if (e.metaKey || e.ctrlKey || e.altKey || /input|textarea|select/i.test(e.target.tagName ?? '')) return
   const k = e.key
   if (['ArrowRight', 'PageDown', ' ', 'ArrowDown'].includes(k) && !(k === ' ' && e.shiftKey)) next()
   else if (['ArrowLeft', 'PageUp', 'ArrowUp'].includes(k) || k === ' ') prev()
   else if (k === 'Escape') R.sel ? clearSel() : close()
-  else if (k === 'b') bookmark(); else if (k === 't') contents(); else if (k === '/') contents('search')
+  else if (k === 'b') bookmark(); else if (k === 't') contents(); else if (k === '/') search()
   else return
   e.preventDefault()
 }
@@ -373,13 +375,25 @@ function toText(r) {
   return o
 }
 const hideSel = () => { $('#r-sel').hidden = true; if (R) R.sel = R.mark = null }
-function showSel() {
+function showSel(range) {
   const m = R.mark
   for (const b of document.querySelectorAll('#r-sel [data-color]')) b.setAttribute('aria-pressed', m?.color === b.dataset.color)
   $('#r-sel [data-a=del]').hidden = !m
-  $('#r-sel').hidden = false; el.classList.remove('chrome')
+  const bar = $('#r-sel')
+  bar.hidden = false; el.classList.remove('chrome')
+  // The bar sits below the text. If the selection reaches down that far, it moves to the top
+  // instead, unless the selection starts up there too.
+  let high = false
+  if (range) {
+    const f = range.startContainer.ownerDocument.defaultView.frameElement.getBoundingClientRect()
+    const seen = [...range.getClientRects()].filter(b => b.width && b.right + f.left > 24 && b.left + f.left < innerWidth - 24)   // not the neighboring pages, which start just off screen
+    const top = Math.min(...seen.map(b => b.top + f.top)), end = Math.max(...seen.map(b => b.bottom + f.top))
+    bar.classList.remove('high')
+    high = end > bar.getBoundingClientRect().top - 44 && top > 170
+  }
+  bar.classList.toggle('high', high)
 }
-function touchMark(m) { R.sel = null; R.mark = m; showSel() }
+function touchMark(m, doc, index) { R.sel = null; R.mark = m; showSel(placed(doc, index).find(x => x[0].id === m.id)?.[1]) }
 function recolor(m, color) { m = putMark({ ...m, color }); R?.view.addAnnotation({ value: m.cfi, color }); return m }
 export function removeMark(m) {
   dropMark(m.id)
@@ -409,23 +423,67 @@ export function editMark(m) {
 }
 export const copy = t => navigator.clipboard?.writeText(t).then(() => toast('Copied'), () => toast('Copying was blocked by the browser'))
 
-// ---- contents, bookmarks, search
+// ---- contents and marks
 function contents(tab = 'chapters') {
-  const { ticks, story } = R.local, cur = ticks.findLast(t => t[0] <= R.at.from + 1)
   const flat = []; const walk = (a, d) => a?.forEach(t => { flat.push({ ...t, d }); walk(t.subitems, d + 1) }); walk(R.view.book.toc, 0)
   const curLabel = R.at.chapter
-  const ch = flat.map((t, i) => `<li><button data-do="href" data-v="${i}" style="padding-left:${t.d * 18}px" ${t.label?.trim() === curLabel ? 'aria-current="true"' : ''}>${esc(t.label?.trim() || 'Untitled')}</button></li>`).join('')
+  const ch = flat.map((t, i) => `<li><button class="toc" data-do="href" data-v="${i}" style="padding-left:${t.d * 18 + 4}px" ${t.label?.trim() === curLabel ? 'aria-current="true"' : ''}><span>${esc(t.label?.trim() || 'Untitled')}</span><i></i></button></li>`).join('')
   const mk = marks(R.id).map(m => `<li class="two"><button data-do="mark" data-v="${m.id}"><span class="mk" style="--c:${COLORS[m.color] ?? 'var(--mute)'}">${esc(m.text || 'Bookmark')}</span>${m.note ? `<em>${esc(m.note)}</em>` : ''}<small>${m.kind === 'bookmark' ? 'Bookmark' : 'Highlight'} at ${Math.round(m.pct * 100)}%${m.chapter ? ', ' + esc(m.chapter) : ''}</small></button><button class="rm" data-do="rm" data-v="${m.id}">Remove</button></li>`).join('')
-  const tabs = [['chapters', 'Chapters'], ['marks', 'Marks'], ['search', 'Search']]
-  let run = 0
-  sheet(`<div class="tabs" role="tablist">${tabs.map(([k, n]) => `<button role="tab" data-do="tab" data-v="${k}" aria-selected="${k === tab}">${n}</button>`).join('')}</div>
+  sheet(`<div class="tabs stick" role="tablist">${[['chapters', 'Chapters'], ['marks', 'Marks']].map(([k, n]) => `<button role="tab" data-do="tab" data-v="${k}" aria-selected="${k === tab}">${n}</button>`).join('')}</div>
     <div data-tab="chapters"><ul class="list">${ch || '<li class="mute">This book has no table of contents.</li>'}</ul></div>
-    <div data-tab="marks"><ul class="list">${mk || '<li class="mute">Nothing marked yet. Select some text to highlight it, or tap the ribbon to bookmark a page.</li>'}</ul></div>
-    <div data-tab="search"><form data-submit="find" class="row"><input id="find" type="search" aria-label="Search this book" enterkeyhint="search"><button class="btn">Search</button></form><p id="found" class="mute" role="status"></p><ul class="list" id="hits"></ul></div>`, {
-    tab: b => setTab(b.dataset.v),
+    <div data-tab="marks"><ul class="list">${mk || '<li class="mute">Nothing marked yet. Select some text to highlight it, or tap the ribbon to bookmark a page.</li>'}</ul></div>`, {
+    tab: b => { setTab(b.dataset.v); $('#sheet-body').scrollTop = 0 },
     href: b => { closeSheet(); go(flat[b.dataset.v].href) },
     mark: b => { closeSheet(); go(S.marks[b.dataset.v].cfi) },
     rm: b => { removeMark(S.marks[b.dataset.v]); b.closest('li').remove() },
+  }, { wide: true })
+  const setTab = k => { document.querySelectorAll('#sheet-body [data-tab]').forEach(x => x.hidden = x.dataset.tab !== k); document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x.dataset.v === k)) }
+  setTab(tab)
+  const c = $('.list [aria-current]'), sb = $('#sheet-body')
+  if (tab === 'chapters' && c) sb.scrollTop = c.offsetTop - sb.clientHeight / 2
+  const spots = [...document.querySelectorAll('.toc i')]
+  starts(flat).then(l => l?.forEach((t, i) => { if (spots[i]) spots[i].textContent = t }), e => console.error(e))
+}
+
+// Where each chapter begins: the page number when the book carries page numbers, otherwise a
+// percentage. Worked out the first time a book's contents are opened, then remembered.
+async function starts(flat) {
+  const { id, local, cum } = R, bk = R.view.book
+  if (local.starts?.length === flat.length) return local.starts
+  const place = async href => { try { const r = await bk.resolveHref(href); return r && r.index >= 0 ? r : null } catch { return null } }
+  const items = await Promise.all(flat.map(t => t.href ? place(t.href) : null)), pages = {}
+  for (const p of bk.pageList ?? []) { const r = await place(p.href); if (r) (pages[r.index] ??= []).push({ label: p.label?.trim(), r }) }
+  const out = Array(flat.length).fill('')
+  let before = ''   // the last page number seen in earlier sections
+  for (let i = 0; i < bk.sections.length; i++) {
+    const mine = items.flatMap((r, n) => r?.index === i ? [n] : []), marks = pages[i] ?? []
+    if (mine.length) {
+      let doc; try { doc = await bk.sections[i].createDocument() } catch { continue }
+      const at = r => {
+        let n; try { n = r.anchor?.(doc) } catch {}
+        if (n?.startContainer) n = n.startContainer
+        if (!n?.nodeType || !doc.body?.contains(n) || n === doc.body) return 0
+        const g = doc.createRange(); g.setStart(doc.body, 0); g.setEndBefore(n); return words(g.toString())
+      }
+      const spots = marks.map(m => [at(m.r), m.label])
+      for (const n of mine) {
+        const w = at(items[n])
+        // a page marker often sits just after the heading it belongs to
+        const label = spots.findLast(s => s[0] <= w + 25)?.[1] ?? before
+        out[n] = bk.pageList?.length ? label : `${Math.floor(Math.min(1, (cum[i] + w) / local.story) * 100)}%`
+      }
+    }
+    if (marks.length) before = marks.at(-1).label
+  }
+  local.starts = out
+  if (await idb.get('files', id)) await idb.set('local', id, local)
+  return out
+}
+
+// ---- search
+function search() {
+  let run = 0
+  sheet(`<div class="stick"><form data-submit="find" class="row"><input id="find" type="search" placeholder="Search this book" aria-label="Search this book" enterkeyhint="search"><button class="btn">Search</button></form></div><p id="found" class="mute" role="status"></p><ul class="list" id="hits"></ul>`, {
     hit: b => { closeSheet(); go(b.dataset.v) },
     find: async () => {
       const q = $('#find').value.trim(), me = ++run; if (!q) return
@@ -437,10 +495,7 @@ function contents(tab = 'chapters') {
       $('#found').textContent = n ? `${n} ${n === 1 ? 'match' : 'matches'}${n > 300 ? ', showing the first 300' : ''}` : `No matches for “${q}”.`
     },
   }, { wide: true })
-  const setTab = k => { document.querySelectorAll('#sheet-body [data-tab]').forEach(x => x.hidden = x.dataset.tab !== k); document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x.dataset.v === k)); if (k === 'search') $('#find').focus() }
-  setTab(tab)
-  const c = $('.list [aria-current]'), sb = $('#sheet-body')
-  if (tab === 'chapters' && c) sb.scrollTop = c.offsetTop - sb.clientHeight / 2
+  $('#find').focus()
 }
 
 // ---- type and theme
@@ -482,7 +537,7 @@ export function pulled() {
 
 $('#r-close').onclick = () => close()
 $('#r-toc').onclick = () => contents()
-$('#r-find').onclick = () => contents('search')
+$('#r-find').onclick = () => search()
 $('#r-aa').onclick = () => appearance()
 $('#r-mark').onclick = () => bookmark()
 $('#r-done').onclick = () => finish()

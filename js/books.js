@@ -5,7 +5,7 @@ import { S, idb, book, now, save, esc } from './store.js'
 const BACK = /acknowledg|about[ _-]?the[ _-]?(author|publisher|translator)|abouttheauthor|also[ _-]?by|other[ _-]?(books|titles)|by[ _-]the[ _-]same|newsletter|copyright|colophon|excerpt|teaser|preview|sneak[ _-]?peek|adcard|torad|^contents|\bcontents\b|discover[ _-]?more|reading[ _-]?group|discussion[ _-]?questions|author.?s[ _-]?note|endnotes|^notes$|bibliography|^index$|credits|back[ _-]?cover|advert/i
 
 const text = v => typeof v === 'string' ? v : v ? Object.values(v)[0] : ''
-const words = s => (s.match(/[\p{L}\p{N}’'-]+/gu) ?? []).length
+export const words = s => (s.match(/[\p{L}\p{N}’'-]+/gu) ?? []).length
 const slug = s => s.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 80)
 
 function readMeta(m, file) {

@@ -37,7 +37,7 @@ function home() {
     <svg class="stars" aria-hidden="true" style="opacity:${Math.max(0, 1 - p * 1.5).toFixed(2)}">${stars}</svg>
     <div class="sun ${p >= 1 ? 'up' : ''}" aria-hidden="true"></div>
     <div class="top"><h1>Daybreak</h1><span><button class="ic" data-act="add" aria-label="Add books">${ic('plus')}</button><button class="ic" data-act="settings" aria-label="Settings">${ic('gear')}</button></span></div>
-    <div class="stand">${b ? `${others[1] ? `<button class="side" data-act="hero" data-id="${others[1].id}" aria-label="Switch to ${esc(others[1].meta.title)}">${cover(others[1])}</button>` : ''}
+    <div class="stand ${others.length > 1 ? 'three' : ''}">${b ? `${others[1] ? `<button class="side" data-act="hero" data-id="${others[1].id}" aria-label="Switch to ${esc(others[1].meta.title)}">${cover(others[1])}</button>` : ''}
       <button class="main" data-act="open" data-id="${b.id}" aria-label="Open ${esc(b.meta.title)}">${cover(b)}</button>
       ${others[0] ? `<button class="side" data-act="hero" data-id="${others[0].id}" aria-label="Switch to ${esc(others[0].meta.title)}">${cover(others[0])}</button>` : ''}` : ''}</div>
   </section>`
@@ -55,7 +55,7 @@ function home() {
   const recent = books().filter(x => status(x) === 'unread' && x.queue?.n == null).sort((a, z) => z.added.v - a.added.v).slice(0, 12)
   return stage + mid
     + (up.length ? `<section class="shelf"><h3>Up next</h3><ol class="strip">${up.map((x, i) => `<li><button data-act="book" data-id="${x.id}"><span class="slot">${cover(x)}</span><span class="t"><b class="n">${i + 1}</b> ${esc(x.meta.title)}</span><small>${fmtMins(minsLeft(x))}</small></button></li>`).join('')}</ol></section>` : '')
-    + (recent.length ? `<section class="shelf"><h3>Recently added</h3><ul class="strip">${recent.map(x => `<li><button data-act="book" data-id="${x.id}"><span class="slot">${cover(x)}</span><span class="t">${esc(x.meta.title)}</span><small>${esc(x.meta.author)}</small></button></li>`).join('')}</ul></section>` : '')
+    + (recent.length ? `<section class="shelf"><div class="head"><h3>Recently added</h3><button data-act="see-all">See all</button></div><ul class="strip">${recent.map(x => `<li><button data-act="book" data-id="${x.id}"><span class="slot">${cover(x)}</span><span class="t">${esc(x.meta.title)}</span><small>${esc(x.meta.author)}</small></button></li>`).join('')}</ul></section>` : '')
 }
 
 // ---------------------------------------------------------------- library
@@ -63,6 +63,7 @@ const sortKey = t => t.toLowerCase().replace(/^(the|a|an) /, '')
 const last = a => (a || '').split(', ')[0].split(' ').at(-1).toLowerCase()
 const SORTS = {
   recent: ['Recent', (a, b) => Math.max(lastOpened(b), b.added.v) - Math.max(lastOpened(a), a.added.v)],
+  added: ['Newest', (a, b) => b.added.v - a.added.v],
   title: ['Title', (a, b) => sortKey(a.meta.title).localeCompare(sortKey(b.meta.title))],
   author: ['Author', (a, b) => last(a.meta.author).localeCompare(last(b.meta.author)) || (a.meta.num ?? 0) - (b.meta.num ?? 0)],
   short: ['Shortest first', (a, b) => a.meta.story - b.meta.story],
@@ -70,21 +71,24 @@ const SORTS = {
 const FILTERS = [['all', 'All'], ['unread', 'Unread'], ['reading', 'Reading'], ['finished', 'Finished'], ['series', 'Series']]
 const tile = b => `<li><button data-act="book" data-id="${b.id}"><span class="slot">${cover(b, here.has(b.id) ? '' : 'away')}</span>${here.has(b.id) ? '' : `<span class="cloud" title="Not on this device">${ic('cloud')}</span>`}
   ${status(b) === 'reading' ? bar(b) : ''}<span class="t">${esc(b.meta.title)}</span><small>${esc(b.meta.author)}</small><small class="st">${status(b) === 'finished' ? `Finished ${fmtDate(b.status.finished, { month: 'short', year: 'numeric' })}` : status(b) === 'reading' ? `${pctText(b)}, ${fmtMins(minsLeft(b))} left` : fmtMins(minsLeft(b))}</small></button></li>`
+const line = b => `<li><button data-act="book" data-id="${b.id}">${cover(b, here.has(b.id) ? '' : 'away')}<span class="mid"><span class="t">${esc(b.meta.title)}</span><small>${esc(b.meta.author)}</small>${status(b) === 'reading' ? bar(b) : ''}</span>
+  <small class="st">${here.has(b.id) ? '' : `<span title="Not on this device">${ic('cloud')}</span>`}${status(b) === 'finished' ? `Finished<br>${fmtDate(b.status.finished, { month: 'short', year: 'numeric' })}` : status(b) === 'reading' ? `${pctText(b)}<br>${fmtMins(minsLeft(b))} left` : fmtMins(minsLeft(b))}</small></button></li>`
+const rack = l => prefs.view === 'list' ? `<ul class="lines">${l.map(line).join('')}</ul>` : `<ul class="grid">${l.map(tile).join('')}</ul>`
 function shelf() {
   const q = query.toLowerCase(), f = prefs.filter
   let l = books().filter(b => !q || `${b.meta.title} ${b.meta.author} ${b.meta.series}`.toLowerCase().includes(q))
   if (f === 'series') {
     const g = Object.groupBy(l.filter(b => b.meta.series), b => b.meta.series), names = Object.keys(g).sort((a, b) => sortKey(a).localeCompare(sortKey(b)))
-    return names.length ? names.map(n => `<h3 class="ser">${esc(n)} <span>${g[n].filter(b => status(b) === 'finished').length} of ${g[n].length} read</span></h3><ul class="grid">${g[n].sort((a, b) => (a.meta.num ?? 99) - (b.meta.num ?? 99)).map(tile).join('')}</ul>`).join('')
+    return names.length ? names.map(n => `<h3 class="ser">${esc(n)} <span>${g[n].filter(b => status(b) === 'finished').length} of ${g[n].length} read</span></h3>${rack(g[n].sort((a, b) => (a.meta.num ?? 99) - (b.meta.num ?? 99)))}`).join('')
       : '<p class="empty">No series yet. Calibre’s series details are picked up automatically, or you can type one in under a book’s Edit details.</p>'
   }
   if (f !== 'all') l = l.filter(b => status(b) === f)
   l.sort(SORTS[prefs.sort][1])
-  return l.length ? `<ul class="grid">${l.map(tile).join('')}</ul>` : `<p class="empty">${q ? `Nothing matches “${esc(query)}”.` : books().length ? 'No books here right now.' : 'Your library is empty. Add some EPUBs to start.'}</p>`
+  return l.length ? rack(l) : `<p class="empty">${q ? `Nothing matches “${esc(query)}”.` : books().length ? 'No books here right now.' : 'Your library is empty. Add some EPUBs to start.'}</p>`
 }
 const library = () => `<header class="page"><h1>Library</h1><button class="btn" data-act="add">Add books</button></header>
-  <div class="tools"><input id="q" type="search" placeholder="Search title, author or series" aria-label="Search library" value="${esc(query)}">
-  <select data-pref="sort" aria-label="Sort by">${Object.entries(SORTS).map(([k, [n]]) => `<option value="${k}" ${prefs.sort === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+  <div class="tools"><input id="q" type="search" placeholder="Search" aria-label="Search library" value="${esc(query)}">
+  <select data-pref="sort" aria-label="Sort by">${Object.entries(SORTS).map(([k, [n]]) => `<option value="${k}" ${prefs.sort === k ? 'selected' : ''}>${n}</option>`).join('')}</select><button class="ic view" data-act="view" aria-label="${prefs.view === 'list' ? 'Show covers' : 'Show as a list'}">${ic(prefs.view === 'list' ? 'grid' : 'toc')}</button></div>
   <div class="chips" role="group" aria-label="Show">${FILTERS.map(([k, n]) => `<button data-act="filter" data-id="${k}" aria-pressed="${prefs.filter === k}">${n}</button>`).join('')}</div><div id="shelf">${shelf()}</div>`
 
 // ---------------------------------------------------------------- reading stats
@@ -261,6 +265,7 @@ function exportMarks(only) {
 
 const ACTS = {
   tab: go, hero: id => { hero = id; render() }, open: openBook, book: details, add: pick, settings, goals, 'export-marks': exportMarks,
+  'see-all': () => { prefs.filter = 'unread'; prefs.sort = 'added'; savePrefs(); query = ''; go('library') }, view: () => { prefs.view = prefs.view === 'list' ? 'grid' : 'list'; savePrefs(); render() },
   filter: id => { prefs.filter = id; savePrefs(); render() },
   'hl-book': id => { markBook = id; render(); scrollTo(0, 0) }, 'edit-mark': id => reader.editMark(S.marks[id]), 'rm-mark': id => reader.removeMark(S.marks[id]),
   goto: async id => { const m = S.marks[id]; if (!here.has(m.book)) return details(m.book); await openBook(m.book); reader.jump(m.cfi) },
