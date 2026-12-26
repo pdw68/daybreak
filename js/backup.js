@@ -5,6 +5,8 @@ const JSON_NAME = 'daybreak-backup.json'
 export const backupJSON = (files = {}) => JSON.stringify({ ...S, prefs, files })
 
 // A plain, uncompressed ZIP. EPUBs are already compressed, so squeezing them again gains nothing.
+// Never let an EPUB be the first entry: it is a ZIP too, and macOS identifies a file by its first
+// bytes, so it would refuse to open the whole thing. The folder and the JSON go first.
 const TABLE = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n })
 const crc32 = u8 => { let c = ~0; for (let i = 0; i < u8.length; i++) c = TABLE[(c ^ u8[i]) & 255] ^ (c >>> 8); return ~c >>> 0 }
 function zipper() {
@@ -14,9 +16,9 @@ function zipper() {
   const head = (sig, name, crc, size, offset) => {
     const c = offset != null, h = new DataView(new ArrayBuffer(c ? 46 : 30)); let p = 0
     const u16 = v => { h.setUint16(p, v, true); p += 2 }, u32 = v => { h.setUint32(p, v, true); p += 4 }
-    u32(sig); if (c) u16(20)
+    u32(sig); if (c) u16(3 << 8 | 20)   // made on Unix, so permissions count
     u16(20); u16(0x800); u16(0); u16(time); u16(date); u32(crc); u32(size); u32(size); u16(name.length); u16(0)
-    if (c) { u16(0); u16(0); u16(0); u32(0); u32(offset) }
+    if (c) { u16(0); u16(0); u16(0); u32(((name.at(-1) === 47 ? 0o40755 : 0o100644) << 16 | (name.at(-1) === 47 ? 16 : 0)) >>> 0); u32(offset) }
     return h.buffer
   }
   return {
@@ -37,16 +39,19 @@ function zipper() {
 
 export async function backupZip(ids, progress) {
   const z = zipper(), files = {}, used = new Set()
-  for (const [i, id] of ids.entries()) {
-    progress(i + 1, ids.length)
-    const buf = await idb.get('files', id); if (!buf) continue
+  for (const id of ids) {
     const m = book(id)?.meta ?? { title: id }
     const base = `${m.author ? m.author.split(', ').slice(0, 2).join(' and ') + ' - ' : ''}${m.title}`.replace(/[^\p{L}\p{N} ._()-]+/gu, '').replace(/\s+/g, ' ').trim().slice(0, 120) || 'Book'
     let name = `${base}.epub`; for (let k = 2; used.has(name.toLowerCase()); k++) name = `${base} (${k}).epub`
     used.add(name.toLowerCase()); files[`Books/${name}`] = id
-    z.add(`Books/${name}`, buf)
   }
+  z.add('Books/', new ArrayBuffer(0))
   z.add(JSON_NAME, new TextEncoder().encode(backupJSON(files)))
+  let i = 0
+  for (const [name, id] of Object.entries(files)) {
+    progress(++i, ids.length)
+    const buf = await idb.get('files', id); if (buf) z.add(name, buf)
+  }
   return z.done()
 }
 
