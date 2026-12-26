@@ -36,7 +36,7 @@ function home() {
   const stage = `<section class="sky ${b ? '' : 'bare'}" style="--top:${top};--low:${low};--p:${p}">
     <svg class="stars" aria-hidden="true" style="opacity:${Math.max(0, 1 - p * 1.5).toFixed(2)}">${stars}</svg>
     <div class="sun ${p >= 1 ? 'up' : ''}" aria-hidden="true"></div>
-    <div class="top"><h1>Daybreak</h1><span><button class="ic" data-act="add" aria-label="Add books">${ic('plus')}</button><button class="ic" data-act="settings" aria-label="Settings">${ic('gear')}</button></span></div>
+    <div class="top"><h1>Daybreak Reader</h1><span><button class="ic" data-act="add" aria-label="Add books">${ic('plus')}</button><button class="ic" data-act="settings" aria-label="Settings">${ic('gear')}</button></span></div>
     <div class="stand ${others.length > 1 ? 'three' : ''}">${b ? `${others[1] ? `<button class="side" data-act="hero" data-id="${others[1].id}" aria-label="Switch to ${esc(others[1].meta.title)}">${cover(others[1])}</button>` : ''}
       <button class="main" data-act="open" data-id="${b.id}" aria-label="Open ${esc(b.meta.title)}">${cover(b)}</button>
       ${others[0] ? `<button class="side" data-act="hero" data-id="${others[0].id}" aria-label="Switch to ${esc(others[0].meta.title)}">${cover(others[0])}</button>` : ''}` : ''}</div>

@@ -2,9 +2,11 @@
 
 A quiet EPUB reader for books you own. No store, no ads, no account.
 
+**Open the reader: https://pdw68.github.io/daybreak/**
+
 No books are included. Please only add books you have the right to use. They stay in your browser's storage on your own device.
 
-## Put it on GitHub Pages
+## Host your own copy
 
 1. Create a new public repository named `daybreak`.
 2. Unzip the download. Upload everything *inside* the `daybreak` folder, keeping the folders as they are (drag them all onto GitHub's upload page).
