@@ -65,13 +65,13 @@ async function shrink(blob, width = 480) {
 export const here = new Set()     // ids whose file is on this device
 export const loadHere = async () => { here.clear(); for (const k of await idb.keys('files')) here.add(k) }
 
-export async function addFile(file) {
+export async function addFile(file, knownId) {
   const buf = await file.arrayBuffer()
   const head = new Uint8Array(buf, 0, Math.min(4, buf.byteLength))
   if (head[0] !== 0x50 || head[1] !== 0x4b) throw new Error('is not an EPUB file')
   let bk
   try { bk = await makeBook(new File([buf], 'book.epub', { type: 'application/epub+zip' })) } catch (e) { console.error(e); throw new Error('could not be opened. The file may be damaged') }
-  const { id, meta, desc } = readMeta(bk.metadata ?? {}, file)
+  const { id: ownId, meta, desc } = readMeta(bk.metadata ?? {}, file), id = knownId ?? ownId
   const m = await measure(bk)
   if (!m.words.some(Boolean)) throw new Error('has no readable text. It may still have DRM on it')
   let cover = null

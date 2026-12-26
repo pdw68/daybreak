@@ -1,6 +1,7 @@
 import { APP, S, load, save, persist, mergeIn, onChange, idb, book, books, reading, queue, status, pct, setStatus, setQueue, moveQueue, finishedIn, lastOpened, marks, dropMark, putMark,
   dayKey, addDays, daySecs, goalSecs, sum, wpm, minsLeft, streak, dailyPace, esc, fmtMins, fmtDate, plural, dawn, prefs, savePrefs, syncCfg, now } from './store.js'
 import { addFile, removeFile, removeBook, cover, loadCovers, loadHere, here } from './books.js'
+import { backupJSON, backupZip, openBackup } from './backup.js'
 import * as reader from './reader.js'
 import * as cloud from './sync.js'
 import { sheet, toast, closeSheet } from './ui.js'
@@ -145,17 +146,18 @@ function render() {
 let rt; const soon = () => { clearTimeout(rt); rt = setTimeout(() => { if (document.activeElement?.id !== 'q') render() }, 60) }
 const go = t => { tab = t; markBook = ''; render(); scrollTo(0, 0) }
 
-async function addFiles(files) {
+async function addFiles(files, restoring) {
   const list = [...files].filter(f => /\.epub$/i.test(f.name) || f.type === 'application/epub+zip'), bad = []
   if (!list.length) return toast('Those aren’t EPUB files.')
   navigator.storage?.persist?.().catch(() => {})
   let n = 0, one
   for (const [i, f] of list.entries()) {
     busy = `Adding ${i + 1} of ${list.length}: ${f.name.replace(/\.epub$/i, '')}`; render()
-    try { one = await addFile(f); n++ } catch (e) { bad.push(`${f.name} ${e.name === 'QuotaExceededError' ? 'did not fit: this device is out of space for the app' : e instanceof DOMException ? `couldn’t be saved on this device (${e.message.replace(/\.$/, '')})` : e.message}.`) }
+    try { one = await addFile(f.load ? await f.load() : f, f.id); n++ } catch (e) { bad.push(`${f.name} ${e.name === 'QuotaExceededError' ? 'did not fit: this device is out of space for the app' : e instanceof DOMException ? `couldn’t be saved on this device (${e.message.replace(/\.$/, '')})` : e.message}.`) }
   }
   busy = ''; await loadCovers(); await persist(); render()
-  if (bad.length) sheet(`<h2>${n ? `Added ${plural(n, 'book')}, but not all of them` : 'Nothing was added'}</h2><ul class="plain">${bad.map(b => `<li>${esc(b)}</li>`).join('')}</ul>`)
+  if (bad.length) sheet(`<h2>${restoring ? 'Backup restored, except for some books' : n ? `Added ${plural(n, 'book')}, but not all of them` : 'Nothing was added'}</h2><ul class="plain">${bad.map(b => `<li>${esc(b)}</li>`).join('')}</ul>`)
+  else if (restoring) toast(`Backup restored, with ${plural(n, 'book file')}`)
   else if (n === 1) details(one.id); else toast(`Added ${plural(n, 'book')}`)
 }
 const pick = () => { const f = $('#file'); f.value = ''; f.click() }
@@ -237,8 +239,40 @@ async function applyUpdate(b) {
   const go = () => { if (w.state === 'installed') w.postMessage('update'); else if (w.state === 'redundant') later() }
   w.addEventListener('statechange', go); go()
 }
+// Home Screen apps on iPhone have no Downloads list, so there the share sheet offers Save to Files.
+async function saveFile(name, data, type) {
+  const f = new File([data], name, { type })
+  if (navigator.maxTouchPoints > 1 && navigator.canShare?.({ files: [f] })) {
+    try { return await navigator.share({ files: [f] }) } catch (e) { if (e.name === 'AbortError') return }
+  }
+  download(name, f, type)
+}
+const size = n => n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(n / 1e6))} MB`
+async function fullBackup(b) {
+  b.disabled = true
+  try {
+    const zip = await backupZip([...here], (i, n) => { b.textContent = `Packing ${i} of ${n}…` })
+    if (!b.isConnected || !$('#sheet').open) return   // they moved on
+    // saving needs a fresh tap, because packing can take a while
+    sheet(`<h2>Backup ready</h2><p>${plural(here.size, 'book')} and everything else, ${size(zip.size)}.</p><p class="mute">Keep it somewhere outside this app, such as iCloud Drive.</p><div class="row"><button class="btn" data-do="go">Save backup</button><button class="btn quiet" data-do="back">Done</button></div>`,
+      { go: () => saveFile(`daybreak-backup-${dayKey()}.zip`, zip, 'application/zip'), back: () => settings() })
+  } catch (e) { if (b.isConnected) settings(); throw e }
+}
+async function restore(file) {
+  if (!file) return
+  const { state, books: list } = await openBackup(file), fresh = !here.size
+  closeSheet()
+  // Type and theme choices belong to a device, so only a brand new one takes them from the backup.
+  if (fresh && state.prefs) { Object.assign(prefs, state.prefs); savePrefs() }
+  mergeIn(state); save(); render()
+  const missing = list.filter(x => !x.id || !here.has(x.id))
+  if (missing.length) await addFiles(missing, true)
+  else toast('Backup restored')
+}
+
 async function settings() {
   const est = await navigator.storage?.estimate?.().catch(() => null)
+  const sizes = await Promise.all([...here].map(id => idb.get('local', id))), bytes = sizes.reduce((a, l) => a + (l?.bytes ?? 0), 0), away = books().filter(b => !here.has(b.id)).length
   const syncUI = cloud.on()
     ? `<p>${syncCfg.err ? `<span class="warn">${esc(syncCfg.err)}</span>` : `Synced ${syncCfg.last ? new Date(syncCfg.last).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : 'soon'}.`}</p><div class="row"><button class="btn quiet" data-do="now">Sync now</button><button class="btn quiet" data-do="off">Stop syncing this device</button></div>`
     : `<p>Keeps your library list, places, highlights, goals and stats the same on your Mac and iPhone, through a secret GitHub gist. Book files are never sent.</p>
@@ -247,20 +281,20 @@ async function settings() {
       <p class="mute">A secret gist isn’t listed anywhere, but anyone who has its link can read it. That includes book titles and highlight text.</p>`
   sheet(`<h2>Settings</h2><h3>Sync</h3>${syncUI}
     <h3>Reading</h3><div class="row"><button class="btn quiet" data-do="look">Appearance</button><button class="btn quiet" data-do="goals">Goals</button></div>
-    <h3>Backup</h3><p>Saves everything except the book files.</p><div class="row"><button class="btn quiet" data-do="save">Download backup</button><button class="btn quiet" data-do="load">Restore backup</button></div><input id="restore" type="file" accept=".json,application/json" data-change="restore" hidden>
+    <h3>Backup</h3><p>A full backup is one ZIP with your books, places, highlights, stats and settings. Without books, it’s a much smaller file.</p><div class="row">${here.size ? `<button class="btn quiet" data-do="saveAll">Back up with books (${size(bytes)})</button>` : ''}<button class="btn quiet" data-do="save">Back up without books</button><button class="btn quiet" data-do="load">Restore a backup</button></div>${away ? `<p class="mute">${plural(away, 'book')} in your library ${away === 1 ? 'isn’t' : 'aren’t'} on this device, so the full backup can’t include ${away === 1 ? 'its file' : 'their files'}.</p>` : ''}<input id="restore" type="file" accept=".json,.zip,application/json,application/zip" data-change="restore" hidden>
     <h3>Storage</h3><p class="mute">${plural(here.size, 'book')} on this device${est?.usage ? `, using ${(est.usage / 1048576).toFixed(0)} MB` : ''}.</p>
     <h3>Version</h3><p id="ver">Daybreak ${APP.version}, ${fmtDate(APP.date, { month: 'long', day: 'numeric', year: 'numeric' })}</p><div class="row" id="verb"><button class="btn quiet" data-do="check">Check for updates</button></div>`, {
     check: checkUI, update: applyUpdate,
     connect: async f => { const b = f.querySelector('button'); b.disabled = true; b.textContent = 'Connecting…'; try { await cloud.connect(new FormData(f).get('token')); toast('Sync is on'); render() } finally { settings() } },
     now: async () => { await cloud.sync(); render(); settings() }, off: () => { cloud.disconnect(); settings() },
-    look: () => reader.appearance(), goals, save: () => download(`daybreak-backup-${dayKey()}.json`, JSON.stringify(S), 'application/json'),
+    look: () => reader.appearance(), goals, save: () => saveFile(`daybreak-backup-${dayKey()}.json`, backupJSON(), 'application/json'), saveAll: fullBackup,
     load: () => $('#restore').click(),
-    restore: async i => { let v; try { v = JSON.parse(await i.files[0].text()) } catch {} if (!v?.books || !v?.days) throw new Error('That file isn’t a Daybreak backup.'); mergeIn(v); save(); closeSheet(); render(); toast('Backup restored') },
+    restore: i => restore(i.files[0]),
   })
 }
 function exportMarks(only) {
   const g = Object.groupBy(highlightsOf(only), m => m.book)
-  download(only ? `${book(only).meta.title.replace(/[^\p{L}\p{N} ._-]+/gu, '').trim() || 'book'} highlights.md` : 'highlights.md', Object.entries(g).map(([id, l]) => `# ${book(id).meta.title}\n${book(id).meta.author}\n\n${l.map(m => `> ${m.text.replace(/\n+/g, '\n> ')}\n\n${m.note ? m.note + '\n\n' : ''}*${m.chapter ? m.chapter + ', ' : ''}${Math.round(m.pct * 100)}%*\n`).join('\n')}`).join('\n\n'), 'text/markdown')
+  saveFile(only ? `${book(only).meta.title.replace(/[^\p{L}\p{N} ._-]+/gu, '').trim() || 'book'} highlights.md` : 'highlights.md', Object.entries(g).map(([id, l]) => `# ${book(id).meta.title}\n${book(id).meta.author}\n\n${l.map(m => `> ${m.text.replace(/\n+/g, '\n> ')}\n\n${m.note ? m.note + '\n\n' : ''}*${m.chapter ? m.chapter + ', ' : ''}${Math.round(m.pct * 100)}%*\n`).join('\n')}`).join('\n\n'), 'text/markdown')
 }
 
 const ACTS = {

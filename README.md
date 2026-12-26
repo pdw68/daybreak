@@ -40,6 +40,10 @@ A secret gist is unlisted, but anyone with its link can read it, including book 
 
 Upload the new files over the old ones on GitHub and wait a few minutes. Then, in the app, Settings, Version, **Check for updates**. Your books and places stay put.
 
+## Backups
+
+Settings, Backup. A backup with books is one ZIP holding every EPUB on that device plus your places, highlights, stats and settings. **Restore a backup** puts it all back. The sync token is never included.
+
 ## Changing it
 
 Plain HTML, CSS and JavaScript with no build step. After changing any file, raise the version in `version.js`. That is how installed copies know there is an update.
