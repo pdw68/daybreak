@@ -5,6 +5,7 @@ import { words } from './books.js'
 import { confetti } from './confetti.js'
 import { sheet, toast, closeSheet } from './ui.js'
 import { openNote } from './notes.js'
+import * as voice from './listen.js'
 
 export const THEMES = {
   paper: ['Paper', '#fbfaf6', '#22201d'], sepia: ['Sepia', '#f1e6d0', '#43341f'], sage: ['Sage', '#e2eadf', '#23301f'], mist: ['Mist', '#e6ebf1', '#1f2933'],
@@ -51,7 +52,7 @@ export function paint() {
   el.classList.toggle('edges', prefs.edges)
   const line = ['footL', 'footC', 'footR'].some(k => prefs[k] !== 'none')
   $('#r-line').hidden = !line; $('#r-bar').hidden = !prefs.bar
-  el.style.setProperty('--foot', (line ? 26 : 0) + (prefs.bar ? 12 : 0) + 6 + 'px')
+  el.style.setProperty('--foot', voice.on() ? '60px' : (line ? 26 : 0) + (prefs.bar ? 12 : 0) + 6 + 'px')
   // iOS always shows its status bar, so make it the same color as the page
   if (R) { $('meta[name=theme-color]').content = bg; document.documentElement.style.background = document.body.style.background = bg }
   if (R) R.pages = {}
@@ -62,6 +63,7 @@ export function paint() {
   r.setAttribute('max-column-count', prefs.spread ? 2 : 1)
   r.toggleAttribute('animated', prefs.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches)
   r.setStyles?.(css())
+  voice.repaint()
 }
 
 export async function open(id) {
@@ -97,6 +99,7 @@ export async function open(id) {
 
 export async function close() {
   if (!R) return
+  voice.stop(true); menu(false)
   settle(0)
   const r = R; R = null; sleepy(); showBack()
   try { r.view.close() } catch {}
@@ -113,7 +116,8 @@ let lock = null, asking = false, idle
 async function stayAwake() {
   clearTimeout(idle)
   if (!R || !prefs.awake || !navigator.wakeLock) return sleepy()
-  if (prefs.awake < 999) idle = setTimeout(sleepy, prefs.awake * 60000)
+  // listening means nobody touches the page, so it stays lit unless a sleep timer is running
+  if (prefs.awake < 999 && !(voice.playing() && !voice.napping())) idle = setTimeout(sleepy, prefs.awake * 60000)
   if (lock || asking || document.hidden) return
   asking = true
   try {
@@ -163,6 +167,7 @@ function wire(view) {
       settled(() => {
         if (!R) return
         if (moved || held || had || doc.getSelection()?.isCollapsed === false) return
+        if (x >= innerWidth * .28 && x <= innerWidth * .72 && !el.classList.contains('chrome') && voice.tapped(doc, e.clientX, e.clientY)) return
         tap(x)
       })
     })
@@ -220,11 +225,11 @@ wheel($('#r-stage'))
 function tap(x) {
   const w = innerWidth
   stayAwake()
-  if (x < w * .28) prev(); else if (x > w * .72) next(); else el.classList.toggle('chrome')
+  if (x < w * .28) prev(); else if (x > w * .72) next(); else { menu(false); el.classList.toggle('chrome') }
 }
 // taps outside the text itself: the margins, the page-edge strips and the footer
 el.addEventListener('click', e => {
-  if (!R || e.target.closest('button,input,#r-top,#r-scrub,#r-sel,#r-pills')) return
+  if (!R || e.target.closest('button,input,#r-top,#r-scrub,#r-sel,#r-pills,#r-voice,#r-menu')) return
   if (R.mark || R.sel) return clearSel()
   tap(e.clientX)
 })
@@ -235,10 +240,11 @@ function keys(e) {
   if (e.getModifierState?.('Fn') && e.key.length === 1) return
   if (e.metaKey || e.ctrlKey || e.altKey || /input|textarea|select/i.test(e.target.tagName ?? '')) return
   const k = e.key
+  if (k === ' ' && voice.on()) { e.preventDefault(); return voice.toggle() }
   if (['ArrowRight', 'PageDown', ' ', 'ArrowDown'].includes(k) && !(k === ' ' && e.shiftKey)) next()
   else if (['ArrowLeft', 'PageUp', 'ArrowUp'].includes(k) || k === ' ') prev()
   else if (k === 'Escape') R.sel ? clearSel() : close()
-  else if (k === 'b') bookmark(); else if (k === 't') contents(); else if (k === 'n') openNote(R.id); else if (k === '/') search()
+  else if (k === 'b') bookmark(); else if (k === 't') contents(); else if (k === 'n') openNote(R.id); else if (k === 'l') voice.on() ? voice.stop() : voice.start(); else if (k === '/') search()
   else return
   e.preventDefault()
 }
@@ -274,8 +280,10 @@ function moved(d) {
   const f = Math.max(0, Math.min(1, raw.fraction ?? 0)), size = raw.size ?? 0
   const from = R.cum[i] + f * w, to = R.cum[i] + Math.min(1, f + size) * w
   const old = R.at, p = Math.min(1, from / R.local.story)
+  const listening = voice.playing()   // then the voice keeps the place and the time
   R.at = { from, to, pct: p, cfi: d.cfi, chapter: d.tocItem?.label?.trim() ?? '', page: d.pageItem?.label, index: i }
-  if (R.ready && now() - R.input < 3000 && old && (old.from !== from || old.index !== i)) {
+  if (listening && R.ready && old && raw.reason !== 'anchor' && (old.from !== from || old.index !== i)) { R.skip = false; voice.pageMoved() }
+  else if (R.ready && now() - R.input < 3000 && old && (old.from !== from || old.index !== i)) {
     const step = from - old.from, jump = R.skip || Math.abs(step) > 2500
     R.skip = false
     if (!jump) settle(step > 0 ? step : 0); else R.turn = now()
@@ -533,7 +541,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if
 export function pulled() {
   if (!R?.ready || !R.at) return
   const pos = book(R.id)?.pos
-  if (pos && pos.cfi !== R.at.cfi && pos.at > R.input && Math.abs(pos.pct - R.at.pct) > .002)
+  if (pos && pos.cfi !== R.at.cfi && pos.at !== R.own && !voice.playing() && pos.at > R.input && Math.abs(pos.pct - R.at.pct) > .002)
     toast(`Another device is at ${Math.floor(pos.pct * 100)}%`, 'Go there', () => go(pos.cfi))
 }
 
@@ -542,6 +550,12 @@ $('#r-toc').onclick = () => contents()
 $('#r-find').onclick = () => search()
 $('#r-note').onclick = () => openNote(R.id)
 $('#r-aa').onclick = () => appearance()
+$('#r-ear').onclick = () => listen()
+const listen = () => { menu(false); voice.on() ? voice.stop() : voice.start() }
+function menu(open) { $('#r-menu').hidden = !open; $('#r-more').setAttribute('aria-expanded', !!open); $('#r-menu [data-m=listen]').lastChild.data = voice.on() ? 'Stop listening' : 'Listen'; if (open) $('#r-menu button').focus({ preventScroll: true }) }
+$('#r-more').onclick = () => menu($('#r-menu').hidden)
+$('#r-menu').onclick = e => { const m = e.target.closest('[data-m]')?.dataset.m; if (m === 'listen') listen(); else if (m) { menu(false); appearance() } }
+voice.attach({ R: () => R, paint: () => paint(), awake: () => stayAwake(), milestone: (a, z) => milestone(a, z), finish: () => finish() })
 $('#r-mark').onclick = () => bookmark()
 $('#r-done').onclick = () => finish()
 $('#r-back').onclick = async () => { const j = R?.jumped; if (!j) return; R.jumped = null; R.skip = true; touch(); await R.view.goTo(j.cfi); showBack() }

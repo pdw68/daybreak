@@ -35,8 +35,17 @@ A secret gist is unlisted, but anyone with its link can read it, including book 
 - Each book has one running note. Open it from the page icon at the top while reading, or from the Notebook tab, which gathers each book's note, highlights and bookmarks. Select text and choose **Note** to add it there. A name you've already written down takes you to its line.
 - To bookmark a page, tap the middle and then the ribbon at the top right. Tap a colored ribbon to remove it.
 - **Aa** has themes, type, alignment and what shows at the bottom of the page.
-- Keys: **B** bookmark, **T** chapters, **N** notes, **⌘F** or **/** search, **Esc** close.
+- Keys: **B** bookmark, **T** chapters, **N** notes, **L** listen, **Space** play and pause while listening, **⌘F** or **/** search, **Esc** close.
 - 100% means the end of the story: acknowledgments, excerpts and ads after it aren't counted.
+
+## Listening
+
+Choose **Listen** (the headphones, or the three dots on a phone). A voice reads from the page you're on, highlights each sentence and turns the pages. It keeps going with the phone locked. The voice downloads once per device, about 100 MB, and then works offline; the book's text never leaves the device.
+
+- Tap a sentence in the middle of the page to jump there. Turn the page and the voice follows. Pause to use the page as usual.
+- Tap the voice's name in the player for other voices, speed and a sleep timer.
+- Listening moves your place and counts toward your daily goal.
+- To free the space: Settings, Voice, **Remove the voice download**.
 
 ## Updating
 
@@ -48,8 +57,8 @@ Settings, Backup. A backup with books is one ZIP holding every EPUB on that devi
 
 ## Changing it
 
-Plain HTML, CSS and JavaScript with no build step. After changing any file, raise the version in `version.js`. That is how installed copies know there is an update.
+Plain HTML, CSS and JavaScript with no build step. After changing any file, raise the version in `version.js`. That is how installed copies know there is an update. If you change anything in the `voice` folder, also raise `VOICE` in `sw.js`.
 
 ## Credits
 
-Pages are laid out by [foliate-js](https://github.com/johnfactotum/foliate-js) (MIT, with one small fix in `epub.js`), which includes zip.js. Fonts: Bricolage Grotesque, Literata, Lexend and Atkinson Hyperlegible Next (SIL Open Font License, see `fonts/LICENSES.txt`).
+Pages are laid out by [foliate-js](https://github.com/johnfactotum/foliate-js) (MIT, with one small fix in `epub.js`), which includes zip.js. Fonts: Bricolage Grotesque, Literata, Lexend and Atkinson Hyperlegible Next (SIL Open Font License, see `fonts/LICENSES.txt`). The voice is [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0), run with ONNX Runtime Web (MIT) and pronounced with misaki-js (Apache 2.0). `voice/filt.c` is the source of the fast filters in `filt.wasm`.

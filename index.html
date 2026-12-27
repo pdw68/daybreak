@@ -29,6 +29,10 @@
 <g id="i-find"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></g>
 <g id="i-x"><path d="m6 6 12 12M18 6 6 18"/></g>
 <g id="i-cloud"><path d="M7 17a4 4 0 0 1 0-8 5.5 5.5 0 0 1 10.6 1.2A3.5 3.5 0 0 1 17.500 17M12 11v8M9.500 16.500 12 19l2.500-2.500"/></g>
+<g id="i-more"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></g>
+<g id="i-ear"><path d="M4 15v-2.500a8 8 0 0 1 16 0V15M4 14.500h2.500a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2zM20 14.500h-2.500a1 1 0 0 0-1 1V19a1 1 0 0 0 1 1h.5a2 2 0 0 0 2-2z"/></g>
+<g id="i-play"><path d="M8 5.500v13l10.500-6.500z" fill="currentColor"/></g><g id="i-pause"><path d="M8.500 6v12M15.500 6v12" stroke-width="3.600"/></g>
+<g id="i-prev"><path d="M18 6.500v11L9.500 12zM6 6.500v11" fill="currentColor"/></g><g id="i-next"><path d="M6 6.500v11l8.500-5.500zM18 6.500v11" fill="currentColor"/></g>
 </defs></svg>
 
 <div id="app">
@@ -47,14 +51,24 @@
     <span id="r-title"><b id="r-name"></b><small id="r-ch"></small></span>
     <button id="r-find" class="ic" aria-label="Search this book"><svg><use href="#i-find"/></svg></button>
     <button id="r-note" class="ic" aria-label="Notes for this book"><svg><use href="#i-book"/></svg></button>
-    <button id="r-aa" class="ic aa" aria-label="Appearance">Aa</button>
+    <button id="r-ear" class="ic roomy" aria-label="Listen"><svg><use href="#i-ear"/></svg></button>
+    <button id="r-aa" class="ic aa roomy" aria-label="Appearance">Aa</button>
+    <button id="r-more" class="ic snug" aria-label="More" aria-haspopup="menu" aria-expanded="false"><svg><use href="#i-more"/></svg></button>
   </header>
+  <div id="r-menu" role="menu" hidden><button role="menuitem" data-m="listen"><svg><use href="#i-ear"/></svg>Listen</button><button role="menuitem" data-m="look"><span class="aa">Aa</span>Appearance</button></div>
   <div id="r-pills"><button id="r-back" hidden></button><button id="r-done" hidden>Finish book</button></div>
   <footer id="r-foot">
     <div id="r-line"><span id="r-footL"></span><span id="r-footC"></span><span id="r-footR"></span></div>
     <div id="r-bar" class="r-bar"><b></b><div class="r-ticks"></div></div>
   </footer>
   <div id="r-scrub"><div class="pair"><span id="r-chinfo"></span><span id="r-chleft"></span></div><div id="r-slide"><div class="r-bar"><b></b><div class="r-ticks"></div></div><input id="r-range" type="range" min="0" max="1000" aria-label="Place in book"></div><div class="pair"><span id="r-pct"></span><span id="r-book"></span></div></div>
+  <div id="r-voice" hidden role="group" aria-label="Listening">
+    <button id="v-set" aria-label="Voice, speed and sleep timer"><b id="v-who"></b><small id="v-say" role="status"></small></button>
+    <button id="v-prev" class="ic" aria-label="Back a sentence"><svg><use href="#i-prev"/></svg></button>
+    <button id="v-play" class="ic" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
+    <button id="v-next" class="ic" aria-label="Next sentence"><svg><use href="#i-next"/></svg></button>
+    <button id="v-x" class="ic" aria-label="Stop listening"><svg><use href="#i-x"/></svg></button>
+  </div>
   <div id="r-sel" hidden role="toolbar" aria-label="Selected text">
     <button data-color="amber" style="--c:#f5b63f" aria-label="Highlight amber"></button><button data-color="rose" style="--c:#ee6f93" aria-label="Highlight rose"></button><button data-color="violet" style="--c:#9d7be0" aria-label="Highlight violet"></button><button data-color="blue" style="--c:#5aa2ee" aria-label="Highlight blue"></button>
     <button data-a="note" class="t">Note</button><button data-a="copy" class="t">Copy</button><button data-a="del" class="t rm" hidden>Remove</button>
@@ -63,6 +77,7 @@
 
 <dialog id="sheet" aria-label="Panel"><button id="sheet-x" class="ic" aria-label="Close"><svg><use href="#i-x"/></svg></button><div id="sheet-body" tabindex="-1" autofocus></div></dialog>
 <div id="toast" role="status" hidden></div>
+<audio id="audio" playsinline hidden></audio>
 <input id="file" type="file" accept=".epub,application/epub+zip" multiple hidden>
 <div id="drop" hidden>Drop EPUBs to add them</div>
 <noscript>Daybreak needs JavaScript.</noscript>

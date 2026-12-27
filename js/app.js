@@ -5,6 +5,7 @@ import { backupJSON, backupZip, openBackup } from './backup.js'
 import * as reader from './reader.js'
 import * as cloud from './sync.js'
 import { sheet, toast, closeSheet } from './ui.js'
+import { voiceSheet } from './listen.js'
 import { openNote, flushNote, refreshNote } from './notes.js'
 
 const $ = q => document.querySelector(q)
@@ -271,7 +272,7 @@ async function restore(file) {
   const { state, books: list } = await openBackup(file), fresh = !here.size
   closeSheet()
   // Type and theme choices belong to a device, so only a brand new one takes them from the backup.
-  if (fresh && state.prefs) { Object.assign(prefs, state.prefs); savePrefs() }
+  if (fresh && state.prefs) { Object.assign(prefs, state.prefs, { heard: false }); savePrefs() }
   mergeIn(state); save(); render()
   const missing = list.filter(x => !x.id || !here.has(x.id))
   if (missing.length) await addFiles(missing, true)
@@ -288,14 +289,14 @@ async function settings() {
       <form data-submit="connect" class="row"><input name="token" type="password" aria-label="GitHub token" autocomplete="off" required><button class="btn">Turn on sync</button></form>
       <p class="mute">A secret gist isn’t listed anywhere, but anyone who has its link can read it. That includes book titles, highlights and your notes.</p>`
   sheet(`<h2>Settings</h2><h3>Sync</h3>${syncUI}
-    <h3>Reading</h3><div class="row"><button class="btn quiet" data-do="look">Appearance</button><button class="btn quiet" data-do="goals">Goals</button></div>
+    <h3>Reading</h3><div class="row"><button class="btn quiet" data-do="look">Appearance</button><button class="btn quiet" data-do="voice">Voice</button><button class="btn quiet" data-do="goals">Goals</button></div>
     <h3>Backup</h3><p>A full backup is one ZIP with your books, places, highlights, stats and settings. Without books, it’s a much smaller file.</p><div class="row">${here.size ? `<button class="btn quiet" data-do="saveAll">Back up with books (${size(bytes)})</button>` : ''}<button class="btn quiet" data-do="save">Back up without books</button><button class="btn quiet" data-do="load">Restore a backup</button></div>${away ? `<p class="mute">${plural(away, 'book')} in your library ${away === 1 ? 'isn’t' : 'aren’t'} on this device, so the full backup can’t include ${away === 1 ? 'its file' : 'their files'}.</p>` : ''}<input id="restore" type="file" accept=".json,.zip,application/json,application/zip" data-change="restore" hidden>
     <h3>Storage</h3><p class="mute">${plural(here.size, 'book')} on this device${est?.usage ? `, using ${(est.usage / 1048576).toFixed(0)} MB` : ''}.</p>
     <h3>Version</h3><p id="ver">Daybreak ${APP.version}, ${fmtDate(APP.date, { month: 'long', day: 'numeric', year: 'numeric' })}</p><div class="row" id="verb"><button class="btn quiet" data-do="check">Check for updates</button></div>`, {
     check: checkUI, update: applyUpdate,
     connect: async f => { const b = f.querySelector('button'); b.disabled = true; b.textContent = 'Connecting…'; try { await cloud.connect(new FormData(f).get('token')); toast('Sync is on'); render() } finally { settings() } },
     now: async () => { await cloud.sync(); render(); settings() }, off: () => { cloud.disconnect(); settings() },
-    look: () => reader.appearance(), goals, save: () => saveFile(`daybreak-backup-${dayKey()}.json`, backupJSON(), 'application/json'), saveAll: fullBackup,
+    look: () => reader.appearance(), voice: () => voiceSheet(), goals, save: () => saveFile(`daybreak-backup-${dayKey()}.json`, backupJSON(), 'application/json'), saveAll: fullBackup,
     load: () => $('#restore').click(),
     restore: i => restore(i.files[0]),
   })

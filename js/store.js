@@ -37,6 +37,7 @@ export const prefs = Object.assign({
   theme: 'auto', font: 'literata', size: 19, leading: 1.6, margin: innerWidth < 700 ? 3 : 7, align: 'justify', hyphens: true, spread: true, light: 'paper', dark: 'black',
   footL: 'pct', footC: 'none', footR: 'chpage', bar: false, awake: 10,
   edges: true, confetti: true, animate: true, sort: 'recent', filter: 'all', view: 'grid',
+  voice: 'af_heart', rate: 1, heard: false,
 }, ls.get('daybreak:prefs', {}))
 if ('justify' in prefs) { prefs.align = prefs.justify ? 'justify' : 'left'; delete prefs.justify }   // from 1.0
 export const savePrefs = () => ls.set('daybreak:prefs', prefs)
