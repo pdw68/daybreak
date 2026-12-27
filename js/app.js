@@ -9,7 +9,7 @@ import { openNote, flushNote, refreshNote } from './notes.js'
 
 const $ = q => document.querySelector(q)
 const main = $('#main'), ic = n => `<svg aria-hidden="true"><use href="#i-${n}"/></svg>`
-const TABS = [['home', 'Home', 'home'], ['library', 'Library', 'lib'], ['stats', 'Reading', 'stats'], ['marks', 'Highlights', 'marks']]
+const TABS = [['home', 'Home', 'home'], ['library', 'Library', 'lib'], ['stats', 'Reading', 'stats'], ['marks', 'Notebook', 'book']]
 let tab = 'home', hero = null, query = '', busy = '', markBook = ''
 
 const bar = b => `<span class="bar" style="--p:${pct(b)};--dawn:${dawn(pct(b))}"><b></b></span>`
@@ -120,20 +120,27 @@ function stats() {
 }
 
 // ---------------------------------------------------------------- highlights
-const highlightsOf = id => marks(id).filter(m => m.kind === 'highlight' && book(m.book))
-function allMarks() {
-  const mine = markBook ? highlightsOf(markBook) : []
-  if (mine.length) {
-    const b = book(markBook)
-    return `<button class="backto" data-act="hl-book" data-id="">${ic('back')}All highlights</button>
-      <header class="page"><h1>${esc(b.meta.title)}<small>${esc(b.meta.author)}</small></h1><button class="btn quiet" data-act="export-marks" data-id="${b.id}">Export</button></header>
-      <section class="panel">${mine.map(m => `<button class="hl" data-act="goto" data-id="${m.id}" style="--c:${reader.COLORS[m.color]}"><span>${esc(m.text)}</span>${m.note ? `<em>${esc(m.note)}</em>` : ''}<small>${m.chapter ? esc(m.chapter) + ', ' : ''}${Math.round(m.pct * 100)}%</small></button><div class="hlx">${m.note ? `<button data-act="edit-mark" data-id="${m.id}">Edit its note</button>` : ''}<button class="rm" data-act="rm-mark" data-id="${m.id}">Remove</button></div>`).join('')}</section>`
+const ofKind = (id, kind) => marks(id).filter(m => m.kind === kind && book(m.book) && !book(m.book).gone?.v)
+const place = m => `${m.chapter ? esc(m.chapter) + ', ' : ''}${Math.round(m.pct * 100)}%`
+const hasNote = b => !!journal(b.id).trim()
+function notebook() {
+  const b = markBook && book(markBook)
+  if (b) {
+    const hl = ofKind(b.id, 'highlight'), bm = ofKind(b.id, 'bookmark'), note = journal(b.id).trim()
+    return `<button class="backto" data-act="hl-book" data-id="">${ic('back')}All books</button>
+      <header class="page"><h1>${esc(b.meta.title)}<small>${esc(b.meta.author)}</small></h1>${hl.length || bm.length || note ? `<button class="btn quiet" data-act="export-marks" data-id="${b.id}">Export</button>` : ''}</header>
+      <section class="panel"><button class="notecard" data-act="note" data-id="${b.id}"><h2>Note</h2>${note ? `<span>${esc(note)}</span><em>Open note</em>` : '<em>Start a note</em>'}</button></section>
+      <section class="panel"><h2>Highlights${hl.length ? `<span>${hl.length}</span>` : ''}</h2>${hl.map(m => `<button class="hl" data-act="goto" data-id="${m.id}" style="--c:${reader.COLORS[m.color]}"><span>${esc(m.text)}</span>${m.note ? `<em>${esc(m.note)}</em>` : ''}<small>${place(m)}</small></button><div class="hlx">${m.note ? `<button data-act="edit-mark" data-id="${m.id}">Edit its note</button>` : ''}<button class="rm" data-act="rm-mark" data-id="${m.id}">Remove</button></div>`).join('') || '<p class="mute">Select text while you’re reading and pick a color.</p>'}</section>
+      ${bm.length ? `<section class="panel"><h2>Bookmarks<span>${bm.length}</span></h2>${bm.map(m => `<button class="hl bm" data-act="goto" data-id="${m.id}"><span>${esc(m.text || 'Bookmarked page')}</span><small>${place(m)}</small></button><div class="hlx"><button class="rm" data-act="rm-mark" data-id="${m.id}">Remove</button></div>`).join('')}</section>` : ''}`
   }
-  const g = Object.groupBy(highlightsOf(), m => m.book), when = id => Math.max(...g[id].map(m => m.at)), ids = Object.keys(g).sort((a, b) => when(b) - when(a))
-  return `<header class="page"><h1>Highlights</h1>${ids.length ? '<button class="btn quiet" data-act="export-marks" data-id="">Export all</button>' : ''}</header>${ids.length
-    ? `<ul class="hlbooks">${ids.map(id => { const b = book(id), n = g[id].filter(m => m.note).length
-      return `<li><button data-act="hl-book" data-id="${id}">${cover(b)}<span><b>${esc(b.meta.title)}</b><small>${esc(b.meta.author)}</small><small>${plural(g[id].length, 'highlight')}${n ? `, ${plural(n, 'note')}` : ''}</small><span class="dots" aria-hidden="true">${Object.entries(reader.COLORS).filter(([k]) => g[id].some(m => m.color === k)).map(([, c]) => `<i style="--c:${c}"></i>`).join('')}</span></span></button></li>` }).join('')}</ul>`
-    : '<p class="empty">Select text while you’re reading and pick a color. Everything you highlight collects here.</p>'}`
+  // every book with something in it, plus whatever is being read now so a note can be started
+  const when = b => Math.max(b.journal?.at ?? 0, status(b) === 'reading' ? lastOpened(b) : 0, ...marks(b.id).map(m => m.at))
+  const list = books().filter(b => hasNote(b) || marks(b.id).length || status(b) === 'reading').sort((a, b) => when(b) - when(a))
+  return `<header class="page"><h1>Notebook</h1>${list.some(b => hasNote(b) || marks(b.id).length) ? '<button class="btn quiet" data-act="export-marks" data-id="">Export all</button>' : ''}</header>${list.length
+    ? `<ul class="hlbooks">${list.map(b => { const hl = ofKind(b.id, 'highlight'), bm = ofKind(b.id, 'bookmark')
+      const has = [hasNote(b) && 'Note', hl.length && plural(hl.length, 'highlight'), bm.length && plural(bm.length, 'bookmark')].filter(Boolean).join(', ')
+      return `<li><button data-act="hl-book" data-id="${b.id}">${cover(b)}<span><b>${esc(b.meta.title)}</b><small>${esc(b.meta.author)}</small><small>${has || 'Nothing yet'}</small>${hl.length ? `<span class="dots" aria-hidden="true">${Object.entries(reader.COLORS).filter(([k]) => hl.some(m => m.color === k)).map(([, c]) => `<i style="--c:${c}"></i>`).join('')}</span>` : ''}</span></button></li>` }).join('')}</ul>`
+    : '<p class="empty">Your notes, highlights and bookmarks collect here, book by book, once you start reading.</p>'}`
 }
 
 // ---------------------------------------------------------------- shell
@@ -142,7 +149,7 @@ function render() {
   $('#nav').innerHTML = TABS.map(([k, n, i]) => `<button data-act="tab" data-id="${k}" ${tab === k ? 'aria-current="page"' : ''}>${ic(i)}<span>${n}</span></button>`).join('')
   document.body.dataset.tab = tab
   if (tab !== 'home') document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).backgroundColor
-  main.innerHTML = { home, library, stats, marks: allMarks }[tab]() + (busy ? `<p id="busy" role="status">${esc(busy)}</p>` : '')
+  main.innerHTML = { home, library, stats, marks: notebook }[tab]() + (busy ? `<p id="busy" role="status">${esc(busy)}</p>` : '')
 }
 let rt; const soon = () => { clearTimeout(rt); rt = setTimeout(() => { if (document.activeElement?.id !== 'q') render() }, 60) }
 const go = t => { tab = t; markBook = ''; render(); scrollTo(0, 0) }
@@ -175,7 +182,7 @@ reader.whenClosed(() => { render(); cloud.sync() })
 async function details(id) {
   const b = book(id), local = await idb.get('local', id).catch(() => null), s = status(b), on = here.has(id), secs = sum(b.secs)
   const notes = notesOf(b, local), act = { ...{
-    describe: () => editBook(id, true), note: () => openNote(id, { back: () => details(id) }),
+    describe: () => editBook(id, true),
     open: () => openBook(id), queue: () => { setQueue(book(id), book(id).queue?.n == null); again() },
     up: () => { moveQueue(book(id), -1); again() }, down: () => { moveQueue(book(id), 1); again() },
     finish: () => { setStatus(book(id), 'finished'); again() }, unfinish: () => { setStatus(book(id), book(id).pos ? 'reading' : 'unread'); again() },
@@ -192,7 +199,6 @@ async function details(id) {
     ${s === 'reading' ? bar(b) : ''}
     ${on ? `<button class="btn big" data-do="open">${s === 'reading' ? 'Continue reading' : s === 'finished' ? 'Open again' : 'Start reading'}</button>`
       : `<p class="note">This book isn’t on this device yet. Choose its EPUB from iCloud Drive and it picks up where you left off.</p><button class="btn big" data-do="pick">Choose file</button>`}
-    <button class="notecard" data-do="note"><b>Notes</b>${journal(id).trim() ? `<span>${esc(journal(id).trim())}</span>` : '<span class="mute">Nothing written yet</span>'}</button>
     <div class="acts">${s === 'unread' ? `<button data-do="queue">${inQ ? 'Take out of Up next' : 'Add to Up next'}</button>${inQ ? '<button data-do="up">Move earlier</button><button data-do="down">Move later</button>' : ''}` : ''}
       ${s !== 'finished' ? '<button data-do="finish">Mark as finished</button>' : '<button data-do="unfinish">Mark as not finished</button>'}
       ${b.pos?.pct && s !== 'unread' ? '<button data-do="unread">Start over</button>' : ''}
@@ -295,15 +301,22 @@ async function settings() {
   })
 }
 function exportMarks(only) {
-  const g = Object.groupBy(highlightsOf(only), m => m.book)
-  saveFile(only ? `${book(only).meta.title.replace(/[^\p{L}\p{N} ._-]+/gu, '').trim() || 'book'} highlights.md` : 'highlights.md', Object.entries(g).map(([id, l]) => `# ${book(id).meta.title}\n${book(id).meta.author}\n\n${journal(id).trim() ? `## Notes\n\n${journal(id).trim()}\n\n## Highlights\n\n` : ''}${l.map(m => `> ${m.text.replace(/\n+/g, '\n> ')}\n\n${m.note ? m.note + '\n\n' : ''}*${m.chapter ? m.chapter + ', ' : ''}${Math.round(m.pct * 100)}%*\n`).join('\n')}`).join('\n\n'), 'text/markdown')
+  const at = m => `*${m.chapter ? m.chapter + ', ' : ''}${Math.round(m.pct * 100)}%*`
+  const page = b => {
+    const hl = ofKind(b.id, 'highlight'), bm = ofKind(b.id, 'bookmark'), note = journal(b.id).trim()
+    return [`# ${b.meta.title}\n${b.meta.author}`, note && `## Note\n\n${note}`,
+      hl.length && `## Highlights\n\n${hl.map(m => `> ${m.text.replace(/\n+/g, '\n> ')}\n\n${m.note ? m.note + '\n\n' : ''}${at(m)}`).join('\n\n')}`,
+      bm.length && `## Bookmarks\n\n${bm.map(m => `- ${m.text ? m.text + '… ' : ''}${at(m)}`).join('\n')}`].filter(Boolean).join('\n\n')
+  }
+  const list = only ? [book(only)] : books().filter(b => hasNote(b) || marks(b.id).length)
+  saveFile(only ? `${book(only).meta.title.replace(/[^\p{L}\p{N} ._-]+/gu, '').trim() || 'Book'} notebook.md` : 'notebook.md', list.map(page).join('\n\n') + '\n', 'text/markdown')
 }
 
 const ACTS = {
   tab: go, hero: id => { hero = id; render() }, open: openBook, book: details, add: pick, settings, goals, 'export-marks': exportMarks,
   'see-all': () => { prefs.filter = 'unread'; prefs.sort = 'added'; savePrefs(); query = ''; go('library') }, view: () => { prefs.view = prefs.view === 'list' ? 'grid' : 'list'; savePrefs(); render() },
   filter: id => { prefs.filter = id; savePrefs(); render() },
-  'hl-book': id => { markBook = id; render(); scrollTo(0, 0) }, 'edit-mark': id => reader.editMark(S.marks[id]), 'rm-mark': id => reader.removeMark(S.marks[id]),
+  note: id => openNote(id), 'hl-book': id => { markBook = id; render(); scrollTo(0, 0) }, 'edit-mark': id => reader.editMark(S.marks[id]), 'rm-mark': id => reader.removeMark(S.marks[id]),
   goto: async id => { const m = S.marks[id]; if (!here.has(m.book)) return details(m.book); await openBook(m.book); reader.jump(m.cfi) },
 }
 $('#app').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) ACTS[b.dataset.act](b.dataset.id) })

@@ -20,15 +20,13 @@
 <g id="i-home"><path d="M2 18h20M5.5 14a6.5 6.5 0 0 1 13 0M12 3v2M4 7l1.4 1.4M20 7l-1.4 1.4"/></g>
 <g id="i-lib"><path d="M4 4h4v16H4zM8 4h4v16H8zM13.2 5l3.8-1 4 15.4-3.8 1z"/></g>
 <g id="i-stats"><path d="M4 20V11M10 20V5M16 20v-7M21 20H2"/></g>
-<g id="i-marks"><path d="M4 20h16M6 15.5 15.5 6a2 2 0 0 1 2.8 0l.2.2a2 2 0 0 1 0 2.8L9 18.5 5 19.5z"/></g>
 <g id="i-plus"><path d="M12 5v14M5 12h14"/></g>
 <g id="i-gear"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></g>
 <g id="i-back"><path d="m14.5 5-7 7 7 7"/></g>
 <g id="i-toc"><path d="M4 6h16M4 12h16M4 18h10"/></g>
-<g id="i-note"><path d="M6 3h12v18H6zM9.500 8h5M9.500 12h5M9.500 16h2.500"/></g>
+<g id="i-book"><path d="M7 3h12v18H7zM4.500 7H8M4.500 12H8M4.500 17H8M11 8h4.500M11 12h4.500"/></g>
 <g id="i-grid"><path d="M4 4h6v7H4zM14 4h6v7h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></g>
 <g id="i-find"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></g>
-<g id="i-mark"><path d="M7 4h10v16l-5-4-5 4z"/></g>
 <g id="i-x"><path d="m6 6 12 12M18 6 6 18"/></g>
 <g id="i-cloud"><path d="M7 17a4 4 0 0 1 0-8 5.5 5.5 0 0 1 10.6 1.2A3.5 3.5 0 0 1 17.500 17M12 11v8M9.500 16.500 12 19l2.500-2.500"/></g>
 </defs></svg>
@@ -41,16 +39,15 @@
 <section id="reader" hidden aria-label="Reader">
   <div id="r-stage"></div>
   <div class="edge l" aria-hidden="true"></div><div class="edge r" aria-hidden="true"></div>
-  <div id="r-ribbon" aria-hidden="true"></div>
+  <button id="r-mark" aria-label="Bookmark this page" aria-pressed="false"><svg viewBox="0 0 24 34" aria-hidden="true"><path d="M2 0v31l10-8 10 8V0"/></svg></button>
   <p id="r-load" role="status">Opening…</p>
   <header id="r-top">
     <button id="r-close" class="ic" aria-label="Close book"><svg><use href="#i-back"/></svg></button>
     <button id="r-toc" class="ic" aria-label="Chapters and bookmarks"><svg><use href="#i-toc"/></svg></button>
     <span id="r-title"><b id="r-name"></b><small id="r-ch"></small></span>
     <button id="r-find" class="ic" aria-label="Search this book"><svg><use href="#i-find"/></svg></button>
-    <button id="r-note" class="ic" aria-label="Notes for this book"><svg><use href="#i-note"/></svg></button>
+    <button id="r-note" class="ic" aria-label="Notes for this book"><svg><use href="#i-book"/></svg></button>
     <button id="r-aa" class="ic aa" aria-label="Appearance">Aa</button>
-    <button id="r-mark" class="ic" aria-label="Bookmark this page" aria-pressed="false"><svg><use href="#i-mark"/></svg></button>
   </header>
   <div id="r-pills"><button id="r-back" hidden></button><button id="r-done" hidden>Finish book</button></div>
   <footer id="r-foot">

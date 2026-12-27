@@ -126,7 +126,7 @@ export const finishedIn = y => books().filter(b => status(b) === 'finished' && b
 
 // ---- marks: bookmarks and highlights
 export const marks = id => Object.values(S.marks).filter(m => !m.gone && (!id || m.book === id)).sort((a, b) => a.pct - b.pct)
-export const putMark = m => { m.id ??= device + now().toString(36); m.at = now(); S.marks[m.id] = m; save(); return m }
+export const putMark = m => { m.id ??= device + now().toString(36) + Math.random().toString(36).slice(2, 5); m.at = now(); S.marks[m.id] = m; save(); return m }
 export const dropMark = id => { const m = S.marks[id]; S.marks[id] = { id, book: m.book, gone: true, at: now() }; save() }
 
 // ---- time and pace

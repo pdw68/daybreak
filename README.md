@@ -26,13 +26,14 @@ Tap **+** and choose EPUBs from iCloud Drive. You can select many at once. On a 
 
 Settings → Sync. Make a GitHub token with only the **gist** permission and paste it on each device. The library list, places, highlights, goals and stats sync; book files don't. On the second device, choose the same EPUB files and they pick up where you left off.
 
-A secret gist is unlisted, but anyone with its link can read it, including book titles and highlight text.
+A secret gist is unlisted, but anyone with its link can read it, including book titles, highlights and notes.
 
 ## Reading
 
 - Tap the right or left side, swipe, scroll or use the arrow keys to turn pages. Tap the middle for the controls.
 - Select text to highlight it. Tap a highlight to change its color, add a note or remove it.
-- Each book has one running note. Open it from the page icon at the top while reading, or from the book's details. Select text and choose **Note** to add it there. A name you've already written down takes you to its line.
+- Each book has one running note. Open it from the page icon at the top while reading, or from the Notebook tab, which gathers each book's note, highlights and bookmarks. Select text and choose **Note** to add it there. A name you've already written down takes you to its line.
+- To bookmark a page, tap the middle and then the ribbon at the top right. Tap a colored ribbon to remove it.
 - **Aa** has themes, type, alignment and what shows at the bottom of the page.
 - Keys: **B** bookmark, **T** chapters, **N** notes, **⌘F** or **/** search, **Esc** close.
 - 100% means the end of the story: acknowledgments, excerpts and ads after it aren't counted.

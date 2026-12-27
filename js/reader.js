@@ -336,7 +336,7 @@ function show() {
   $('#r-scrub').classList.remove('drag'); $('#r-scrub').style.cssText = ''
   $('#r-done').hidden = !(status(book(R.id)) !== 'finished' && (R.at.to >= story - 1))
   const mk = here()
-  $('#r-mark').setAttribute('aria-pressed', !!mk); el.classList.toggle('marked', !!mk)
+  $('#r-mark').setAttribute('aria-pressed', !!mk); $('#r-mark').setAttribute('aria-label', mk ? 'Remove bookmark' : 'Bookmark this page'); el.classList.toggle('marked', !!mk)
 }
 // Page x of y in the chapter. A chapter split over several files is counted exactly for the
 // files already seen at this text size, and estimated from word counts for the rest.
@@ -355,8 +355,8 @@ function chapterPages() {
 const here = () => marks(R.id).find(m => m.kind === 'bookmark' && m.pct >= R.at.pct - 1e-6 && m.pct * R.local.story < Math.max(R.at.to, R.at.from + 1))
 function bookmark() {
   const m = here()
-  if (m) dropMark(m.id)
-  else {
+  if (m) return removeMark(m)   // offers Undo
+  {
     let text = ''; try { text = R.view.lastLocation.range.toString().trim().replace(/\s+/g, ' ').slice(0, 140) } catch {}
     putMark({ book: R.id, kind: 'bookmark', cfi: R.at.cfi, pct: R.at.pct + 1e-7, chapter: R.at.chapter, text })
   }
@@ -433,7 +433,7 @@ function contents(tab = 'chapters') {
   const mk = marks(R.id).map(m => `<li class="two"><button data-do="mark" data-v="${m.id}"><span class="mk" style="--c:${COLORS[m.color] ?? 'var(--mute)'}">${esc(m.text || 'Bookmark')}</span>${m.note ? `<em>${esc(m.note)}</em>` : ''}<small>${m.kind === 'bookmark' ? 'Bookmark' : 'Highlight'} at ${Math.round(m.pct * 100)}%${m.chapter ? ', ' + esc(m.chapter) : ''}</small></button><button class="rm" data-do="rm" data-v="${m.id}">Remove</button></li>`).join('')
   sheet(`<div class="tabs stick" role="tablist">${[['chapters', 'Chapters'], ['marks', 'Marks']].map(([k, n]) => `<button role="tab" data-do="tab" data-v="${k}" aria-selected="${k === tab}">${n}</button>`).join('')}</div>
     <div data-tab="chapters"><ul class="list">${ch || '<li class="mute">This book has no table of contents.</li>'}</ul></div>
-    <div data-tab="marks"><ul class="list">${mk || '<li class="mute">Nothing marked yet. Select some text to highlight it, or tap the ribbon to bookmark a page.</li>'}</ul></div>`, {
+    <div data-tab="marks"><ul class="list">${mk || '<li class="mute">Nothing marked yet. Select some text to highlight it, or tap the middle of the page and then the ribbon to bookmark it.</li>'}</ul></div>`, {
     tab: b => { setTab(b.dataset.v); $('#sheet-body').scrollTop = 0 },
     href: b => { closeSheet(); go(flat[b.dataset.v].href) },
     mark: b => { closeSheet(); go(S.marks[b.dataset.v].cfi) },
