@@ -1,9 +1,10 @@
 // One sheet and one toast, shared by everything.
 const dlg = document.querySelector('#sheet'), body = document.querySelector('#sheet-body')
 let acts = {}
-export function sheet(html, handlers = {}, { wide, clear } = {}) {
+export function sheet(html, handlers = {}, { wide, clear, cls = '' } = {}) {
   acts = handlers; body.innerHTML = html; body.scrollTop = 0
-  dlg.className = `${wide ? 'wide' : ''} ${clear ? 'clear' : ''}`
+  dlg.className = `${wide ? 'wide' : ''} ${clear ? 'clear' : ''} ${cls}`
+  dlg.style.cssText = ''
   if (!dlg.open) dlg.showModal()
 }
 export const closeSheet = () => { if (dlg.open) dlg.close(); acts = {} }

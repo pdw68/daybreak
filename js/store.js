@@ -68,7 +68,7 @@ export function merge(a, b) {
     const x = a.books[id], y = b.books[id]
     if (!x || !y) { out.books[id] = x ?? y; continue }
     const r = { id }
-    for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) if (k !== 'id') r[k] = k === 'secs' ? maxEach(x.secs, y.secs) : k === 'ms' ? Math.max(x.ms ?? 0, y.ms ?? 0) : newer(x[k], y[k])
+    for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) if (k !== 'id') r[k] = k === 'secs' ? maxEach(x.secs, y.secs) : k === 'journal' ? mergeJournal(x.journal, y.journal) : k === 'ms' ? Math.max(x.ms ?? 0, y.ms ?? 0) : newer(x[k], y[k])
     out.books[id] = r
   }
   for (const id of new Set([...Object.keys(a.marks), ...Object.keys(b.marks)])) out.marks[id] = newer(a.marks[id], b.marks[id])
@@ -79,6 +79,24 @@ export function merge(a, b) {
   }
   out.goals = newer(a.goals, b.goals)
   return out
+}
+// The running note is the one thing typed at length on two devices, so newest-wins could lose
+// work. Each device counts its own edits; if neither side has seen the other's, keep both.
+function mergeJournal(x, y) {
+  if (!x || !y) return x ?? y
+  const knows = (p, q) => Object.keys(q.vv).every(d => (p.vv[d] ?? 0) >= q.vv[d])
+  if (knows(x, y)) return x
+  if (knows(y, x)) return y
+  const [n, o] = x.at > y.at || (x.at === y.at && x.v > y.v) ? [x, y] : [y, x]
+  const have = new Set(n.v.split('\n').map(l => l.trim())), extra = o.v.split('\n').filter(l => l.trim() && !have.has(l.trim()))
+  return { v: extra.length ? `${n.v.trimEnd()}\n${extra.join('\n')}` : n.v, at: n.at, vv: maxEach(x.vv, y.vv) }
+}
+export const journal = id => S.books[id]?.journal?.v ?? ''
+export function setJournal(id, v) {
+  const b = S.books[id]; if (!b || v === journal(id)) return
+  const j = b.journal, at = Math.max(now(), (j?.vv[device] ?? 0) + 1)
+  b.journal = { v, at, vv: { ...j?.vv, [device]: at } }
+  save()
 }
 // each device only ever adds to its own number, so the larger one is the later one
 const maxEach = (x = {}, y = {}) => { const o = { ...x }; for (const k in y) o[k] = Math.max(o[k] ?? 0, y[k]); return o }

@@ -3,7 +3,8 @@
 import { S, mergeIn, merge, syncCfg, saveSyncCfg, onChange, now } from './store.js'
 const FILE = 'daybreak.json'
 export const on = () => !!(syncCfg.token && syncCfg.gist)
-let after = () => {}
+let after = () => {}, before = () => {}
+export const beforePull = f => before = f
 export const onPulled = f => after = f
 
 async function gh(path, opt = {}) {
@@ -33,6 +34,7 @@ export function sync() {
   busy = (async () => {
     try {
       const remote = await read()
+      before()
       if (remote) mergeIn(remote)
       after()
       const mine = merge(S, S)

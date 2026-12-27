@@ -1,10 +1,11 @@
-import { APP, S, load, save, persist, mergeIn, onChange, idb, book, books, reading, queue, status, pct, setStatus, setQueue, moveQueue, finishedIn, lastOpened, marks, dropMark, putMark,
+import { APP, S, load, save, persist, mergeIn, onChange, idb, book, books, reading, queue, status, pct, setStatus, setQueue, moveQueue, finishedIn, lastOpened, marks, dropMark, putMark, journal,
   dayKey, addDays, daySecs, goalSecs, sum, wpm, minsLeft, streak, dailyPace, esc, fmtMins, fmtDate, plural, dawn, prefs, savePrefs, syncCfg, now } from './store.js'
 import { addFile, removeFile, removeBook, cover, loadCovers, loadHere, here } from './books.js'
 import { backupJSON, backupZip, openBackup } from './backup.js'
 import * as reader from './reader.js'
 import * as cloud from './sync.js'
 import { sheet, toast, closeSheet } from './ui.js'
+import { openNote, flushNote, refreshNote } from './notes.js'
 
 const $ = q => document.querySelector(q)
 const main = $('#main'), ic = n => `<svg aria-hidden="true"><use href="#i-${n}"/></svg>`
@@ -126,7 +127,7 @@ function allMarks() {
     const b = book(markBook)
     return `<button class="backto" data-act="hl-book" data-id="">${ic('back')}All highlights</button>
       <header class="page"><h1>${esc(b.meta.title)}<small>${esc(b.meta.author)}</small></h1><button class="btn quiet" data-act="export-marks" data-id="${b.id}">Export</button></header>
-      <section class="panel">${mine.map(m => `<button class="hl" data-act="goto" data-id="${m.id}" style="--c:${reader.COLORS[m.color]}"><span>${esc(m.text)}</span>${m.note ? `<em>${esc(m.note)}</em>` : ''}<small>${m.chapter ? esc(m.chapter) + ', ' : ''}${Math.round(m.pct * 100)}%</small></button><div class="hlx"><button data-act="edit-mark" data-id="${m.id}">${m.note ? 'Edit note' : 'Add note'}</button><button class="rm" data-act="rm-mark" data-id="${m.id}">Remove</button></div>`).join('')}</section>`
+      <section class="panel">${mine.map(m => `<button class="hl" data-act="goto" data-id="${m.id}" style="--c:${reader.COLORS[m.color]}"><span>${esc(m.text)}</span>${m.note ? `<em>${esc(m.note)}</em>` : ''}<small>${m.chapter ? esc(m.chapter) + ', ' : ''}${Math.round(m.pct * 100)}%</small></button><div class="hlx">${m.note ? `<button data-act="edit-mark" data-id="${m.id}">Edit its note</button>` : ''}<button class="rm" data-act="rm-mark" data-id="${m.id}">Remove</button></div>`).join('')}</section>`
   }
   const g = Object.groupBy(highlightsOf(), m => m.book), when = id => Math.max(...g[id].map(m => m.at)), ids = Object.keys(g).sort((a, b) => when(b) - when(a))
   return `<header class="page"><h1>Highlights</h1>${ids.length ? '<button class="btn quiet" data-act="export-marks" data-id="">Export all</button>' : ''}</header>${ids.length
@@ -174,7 +175,7 @@ reader.whenClosed(() => { render(); cloud.sync() })
 async function details(id) {
   const b = book(id), local = await idb.get('local', id).catch(() => null), s = status(b), on = here.has(id), secs = sum(b.secs)
   const notes = notesOf(b, local), act = { ...{
-    addNotes: () => editBook(id, true),
+    describe: () => editBook(id, true), note: () => openNote(id, { back: () => details(id) }),
     open: () => openBook(id), queue: () => { setQueue(book(id), book(id).queue?.n == null); again() },
     up: () => { moveQueue(book(id), -1); again() }, down: () => { moveQueue(book(id), 1); again() },
     finish: () => { setStatus(book(id), 'finished'); again() }, unfinish: () => { setStatus(book(id), book(id).pos ? 'reading' : 'unread'); again() },
@@ -191,19 +192,20 @@ async function details(id) {
     ${s === 'reading' ? bar(b) : ''}
     ${on ? `<button class="btn big" data-do="open">${s === 'reading' ? 'Continue reading' : s === 'finished' ? 'Open again' : 'Start reading'}</button>`
       : `<p class="note">This book isn’t on this device yet. Choose its EPUB from iCloud Drive and it picks up where you left off.</p><button class="btn big" data-do="pick">Choose file</button>`}
+    <button class="notecard" data-do="note"><b>Notes</b>${journal(id).trim() ? `<span>${esc(journal(id).trim())}</span>` : '<span class="mute">Nothing written yet</span>'}</button>
     <div class="acts">${s === 'unread' ? `<button data-do="queue">${inQ ? 'Take out of Up next' : 'Add to Up next'}</button>${inQ ? '<button data-do="up">Move earlier</button><button data-do="down">Move later</button>' : ''}` : ''}
       ${s !== 'finished' ? '<button data-do="finish">Mark as finished</button>' : '<button data-do="unfinish">Mark as not finished</button>'}
       ${b.pos?.pct && s !== 'unread' ? '<button data-do="unread">Start over</button>' : ''}
       <button data-do="edit">Edit details</button>${on ? `<button data-do="off">Free up space${local?.bytes ? ` (${(local.bytes / 1048576).toFixed(1)} MB)` : ''}</button>` : ''}<button data-do="del" class="danger">Remove from library</button></div>
     ${s === 'finished' ? `<label class="setting"><span>Finished on</span><input type="date" data-change="when" value="${b.status.finished}" max="${dayKey()}"></label>` : ''}
-    ${notes ? `<div class="desc">${notes.split(/\n{2,}/).map(p => `<p>${esc(p)}</p>`).join('')}</div>` : '<div class="acts"><button data-do="addNotes">Add notes</button></div>'}`, act)
+    ${notes ? `<div class="desc">${notes.split(/\n{2,}/).map(p => `<p>${esc(p)}</p>`).join('')}</div>` : '<div class="acts"><button data-do="describe">Add a description</button></div>'}`, act)
 }
-// Notes start out as the description inside the EPUB. An edited version is kept with the book's
+// The description starts out as the one inside the EPUB (stored as "notes", its name before 1.6). An edited version is kept with the book's
 // record instead, so it syncs and survives the file being removed.
 const notesOf = (b, local) => (b.notes?.v ?? local?.desc ?? '').replace(/ +([,.])(?=\s|$)/g, '$1')
 async function editBook(id, atNotes) {
   const m = book(id).meta, had = notesOf(book(id), await idb.get('local', id).catch(() => null))
-  sheet(`<h2>Edit details</h2><form data-submit="save">${[['title', 'Title'], ['author', 'Author'], ['series', 'Series'], ['num', 'Number in series']].map(([k, n]) => `<label class="field">${n}<input name="${k}" value="${esc(m[k])}" ${k === 'num' ? 'inputmode="decimal"' : ''} ${k === 'title' ? 'required' : ''} autocomplete="off"></label>`).join('')}<label class="field">Notes<textarea name="notes" rows="9" placeholder="Type or paste a description, or anything you want to remember about this book">${esc(had)}</textarea></label><div class="row"><button class="btn">Save details</button><button type="button" class="btn quiet" data-do="no">Cancel</button></div></form>`, {
+  sheet(`<h2>Edit details</h2><form data-submit="save">${[['title', 'Title'], ['author', 'Author'], ['series', 'Series'], ['num', 'Number in series']].map(([k, n]) => `<label class="field">${n}<input name="${k}" value="${esc(m[k])}" ${k === 'num' ? 'inputmode="decimal"' : ''} ${k === 'title' ? 'required' : ''} autocomplete="off"></label>`).join('')}<label class="field">Description<textarea name="notes" rows="9">${esc(had)}</textarea></label><div class="row"><button class="btn">Save details</button><button type="button" class="btn quiet" data-do="no">Cancel</button></div></form>`, {
     no: () => details(id),
     save: f => { const v = Object.fromEntries(new FormData(f)), n = parseFloat(v.num), b = book(id); b.meta = { ...b.meta, title: v.title.trim(), author: v.author.trim(), series: v.series.trim(), num: Number.isFinite(n) ? n : null, at: now() }; const t = v.notes.replace(/\r\n?/g, '\n').trim(); if (t !== had) b.notes = { v: t, at: now() }; save(); render(); details(id) },
   })
@@ -278,7 +280,7 @@ async function settings() {
     : `<p>Keeps your library list, places, highlights, goals and stats the same on your Mac and iPhone, through a secret GitHub gist. Book files are never sent.</p>
       <ol class="plain"><li><a href="https://github.com/settings/tokens/new?scopes=gist&description=Daybreak%20sync" target="_blank" rel="noopener">Create a GitHub token</a> with only the <b>gist</b> permission.</li><li>Paste it here, on each device.</li></ol>
       <form data-submit="connect" class="row"><input name="token" type="password" aria-label="GitHub token" autocomplete="off" required><button class="btn">Turn on sync</button></form>
-      <p class="mute">A secret gist isn’t listed anywhere, but anyone who has its link can read it. That includes book titles and highlight text.</p>`
+      <p class="mute">A secret gist isn’t listed anywhere, but anyone who has its link can read it. That includes book titles, highlights and your notes.</p>`
   sheet(`<h2>Settings</h2><h3>Sync</h3>${syncUI}
     <h3>Reading</h3><div class="row"><button class="btn quiet" data-do="look">Appearance</button><button class="btn quiet" data-do="goals">Goals</button></div>
     <h3>Backup</h3><p>A full backup is one ZIP with your books, places, highlights, stats and settings. Without books, it’s a much smaller file.</p><div class="row">${here.size ? `<button class="btn quiet" data-do="saveAll">Back up with books (${size(bytes)})</button>` : ''}<button class="btn quiet" data-do="save">Back up without books</button><button class="btn quiet" data-do="load">Restore a backup</button></div>${away ? `<p class="mute">${plural(away, 'book')} in your library ${away === 1 ? 'isn’t' : 'aren’t'} on this device, so the full backup can’t include ${away === 1 ? 'its file' : 'their files'}.</p>` : ''}<input id="restore" type="file" accept=".json,.zip,application/json,application/zip" data-change="restore" hidden>
@@ -294,7 +296,7 @@ async function settings() {
 }
 function exportMarks(only) {
   const g = Object.groupBy(highlightsOf(only), m => m.book)
-  saveFile(only ? `${book(only).meta.title.replace(/[^\p{L}\p{N} ._-]+/gu, '').trim() || 'book'} highlights.md` : 'highlights.md', Object.entries(g).map(([id, l]) => `# ${book(id).meta.title}\n${book(id).meta.author}\n\n${l.map(m => `> ${m.text.replace(/\n+/g, '\n> ')}\n\n${m.note ? m.note + '\n\n' : ''}*${m.chapter ? m.chapter + ', ' : ''}${Math.round(m.pct * 100)}%*\n`).join('\n')}`).join('\n\n'), 'text/markdown')
+  saveFile(only ? `${book(only).meta.title.replace(/[^\p{L}\p{N} ._-]+/gu, '').trim() || 'book'} highlights.md` : 'highlights.md', Object.entries(g).map(([id, l]) => `# ${book(id).meta.title}\n${book(id).meta.author}\n\n${journal(id).trim() ? `## Notes\n\n${journal(id).trim()}\n\n## Highlights\n\n` : ''}${l.map(m => `> ${m.text.replace(/\n+/g, '\n> ')}\n\n${m.note ? m.note + '\n\n' : ''}*${m.chapter ? m.chapter + ', ' : ''}${Math.round(m.pct * 100)}%*\n`).join('\n')}`).join('\n\n'), 'text/markdown')
 }
 
 const ACTS = {
@@ -309,6 +311,7 @@ main.addEventListener('input', e => { if (e.target.id === 'q') { query = e.targe
 main.addEventListener('change', e => { if (e.target.dataset.pref) { prefs[e.target.dataset.pref] = e.target.value; savePrefs(); render() } })
 
 // Mac web app in Safari, filling the screen: leave room for the toolbar Safari may draw on top
+if (navigator.standalone && navigator.maxTouchPoints) document.documentElement.classList.add('ios')
 const mac = /Macintosh/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent) && !navigator.maxTouchPoints && matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches
 const fit = () => document.documentElement.classList.toggle('macfull', mac && screen.height - innerHeight < 100)
 addEventListener('resize', fit); fit()
@@ -325,7 +328,8 @@ try {
   await load(); await loadHere(); await loadCovers()
   render()
   onChange(soon)
-  cloud.onPulled(() => { soon(); reader.pulled() })
+  cloud.beforePull(flushNote)
+  cloud.onPulled(() => { soon(); refreshNote(); reader.pulled() })
   cloud.start()
 } catch (e) {
   console.error(e)

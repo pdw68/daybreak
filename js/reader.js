@@ -4,6 +4,7 @@ import { S, idb, book, now, save, persist, prefs, savePrefs, marks, putMark, dro
 import { words } from './books.js'
 import { confetti } from './confetti.js'
 import { sheet, toast, closeSheet } from './ui.js'
+import { openNote } from './notes.js'
 
 export const THEMES = {
   paper: ['Paper', '#fbfaf6', '#22201d'], sepia: ['Sepia', '#f1e6d0', '#43341f'], sage: ['Sage', '#e2eadf', '#23301f'], mist: ['Mist', '#e6ebf1', '#1f2933'],
@@ -237,7 +238,7 @@ function keys(e) {
   if (['ArrowRight', 'PageDown', ' ', 'ArrowDown'].includes(k) && !(k === ' ' && e.shiftKey)) next()
   else if (['ArrowLeft', 'PageUp', 'ArrowUp'].includes(k) || k === ' ') prev()
   else if (k === 'Escape') R.sel ? clearSel() : close()
-  else if (k === 'b') bookmark(); else if (k === 't') contents(); else if (k === '/') search()
+  else if (k === 'b') bookmark(); else if (k === 't') contents(); else if (k === 'n') openNote(R.id); else if (k === '/') search()
   else return
   e.preventDefault()
 }
@@ -287,11 +288,11 @@ function moved(d) {
   show()
 }
 function milestone(a, z) {
-  const b = book(R.id), hit = [.25, .5, .75, 1].findLast(m => a < m && z >= m)
+  const b = book(R.id), hit = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => n / 10).findLast(m => a < m && z >= m)
   if (!hit || (b.ms ?? 0) >= hit) return
   b.ms = hit; save()
   if (hit === 1) return finish()
-  if (prefs.confetti) { confetti(hit === .5 ? 170 : 110); toast({ .25: 'A quarter of the way', .5: 'Halfway there', .75: 'Three quarters done' }[hit]) }
+  if (prefs.confetti) { confetti(hit === .5 ? 190 : 100); toast(hit === .5 ? 'Halfway there' : `${Math.round(hit * 100)}% done`) }
 }
 
 function finish() {
@@ -308,7 +309,7 @@ function finish() {
     <button class="btn ${up ? 'quiet' : ''}" data-do="home">Back to home</button>
     <button class="btn quiet" data-do="stay">Keep looking around</button>
     ${first ? '<button class="btn quiet" data-do="undo">I haven’t finished yet</button>' : ''}</div>`, {
-    home: () => close(), stay: () => closeSheet(), undo: () => { const b = book(R.id); b.ms = .75; setStatus(b, 'reading'); closeSheet() },
+    home: () => close(), stay: () => closeSheet(), undo: () => { const b = book(R.id); b.ms = .9; setStatus(b, 'reading'); closeSheet() },
     next: async () => { await close(); document.dispatchEvent(new CustomEvent('open-book', { detail: up.id })) },
   })
 }
@@ -404,12 +405,13 @@ export function removeMark(m) {
   })
 }
 const clearSel = () => { R?.view.deselect(); hideSel() }
-function highlight(color, note) {
+const where = (chapter, p) => `${chapter ? chapter + ', ' : ''}${Math.floor(p * 100)}%`
+function toNote(text, chapter, p) { const id = R.id; touch(); clearSel(); openNote(id, { add: { text, where: where(chapter, p) } }) }
+function highlight(color) {
   const s = R?.sel; if (!s) return
   touch()
   const m = putMark({ book: R.id, kind: 'highlight', cfi: s.cfi, pct: R.at.pct, chapter: R.at.chapter, text: s.text, color, note: '' })
   R.view.addAnnotation({ value: m.cfi, color }); clearSel()
-  if (note) editMark(m)
 }
 export function editMark(m) {
   sheet(`<h2>Highlight</h2><blockquote style="--c:${COLORS[m.color]}">${esc(m.text)}</blockquote>
@@ -517,7 +519,7 @@ export function appearance() {
     ${pick('align', 'Text alignment', { justify: 'Justified', left: 'Left', book: "Publisher's own" })}${tog('hyphens', 'Hyphenate long words')}
     <h3>Always on the page</h3><p class="mute">Everything else appears when you tap the middle of the page.</p>
     ${pick('footL', 'Bottom left', INFO)}${pick('footC', 'Bottom middle', INFO)}${pick('footR', 'Bottom right', INFO)}${tog('bar', 'Progress bar')}${tog('edges', 'Page edges')}
-    <h3>Pages</h3>${tog('spread', 'Two pages side by side on wide screens')}${tog('animate', 'Slide between pages')}${navigator.wakeLock ? pick('awake', 'Keep the screen on', { 0: 'Don’t', 5: '5 min a page', 10: '10 min a page', 20: '20 min a page', 999: 'While a book is open' }) : ''}${tog('confetti', 'Confetti at 25, 50, 75 and 100%')}`, {
+    <h3>Pages</h3>${tog('spread', 'Two pages side by side on wide screens')}${tog('animate', 'Slide between pages')}${navigator.wakeLock ? pick('awake', 'Keep the screen on', { 0: 'Don’t', 5: '5 min a page', 10: '10 min a page', 20: '20 min a page', 999: 'While a book is open' }) : ''}${tog('confetti', 'Confetti every 10%')}`, {
     theme: b => { prefs.theme = b.dataset.v; apply(); document.querySelectorAll('.themes button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('[data-change=auto]').checked = false },
     auto: i => { prefs.theme = i.checked ? 'auto' : theme(); apply(); document.querySelectorAll('.themes button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === prefs.theme)) },
     pick: i => { prefs[i.dataset.k] = i.dataset.k === 'awake' ? +i.value : i.value; apply(); stayAwake() },
@@ -538,6 +540,7 @@ export function pulled() {
 $('#r-close').onclick = () => close()
 $('#r-toc').onclick = () => contents()
 $('#r-find').onclick = () => search()
+$('#r-note').onclick = () => openNote(R.id)
 $('#r-aa').onclick = () => appearance()
 $('#r-mark').onclick = () => bookmark()
 $('#r-done').onclick = () => finish()
@@ -562,13 +565,13 @@ $('#r-sel').addEventListener('click', e => {
   const b = e.target.closest('button'), m = R?.mark; if (!b || !(R?.sel || m)) return
   if (m) {   // an existing highlight
     if (b.dataset.color) recolor(m, b.dataset.color)
-    else if (b.dataset.a === 'note') editMark(m)
+    else if (b.dataset.a === 'note') return toNote(m.text, m.chapter, m.pct)
     else if (b.dataset.a === 'copy') copy(m.text)
     else if (b.dataset.a === 'del') removeMark(m)
     return clearSel()
   }
   if (b.dataset.color) highlight(b.dataset.color)
-  else if (b.dataset.a === 'note') highlight('amber', true)
+  else if (b.dataset.a === 'note') toNote(R.sel.text, R.at.chapter, R.at.pct)
   else if (b.dataset.a === 'copy') { copy(R.sel.text); clearSel() }
 })
 export const jump = cfi => { if (R) return go(cfi) }
