@@ -6,6 +6,7 @@ import { confetti } from './confetti.js'
 import { sheet, toast, closeSheet } from './ui.js'
 import { openNote } from './notes.js'
 import * as voice from './listen.js'
+import * as trivia from './trivia.js'
 
 export const THEMES = {
   paper: ['Paper', '#fbfaf6', '#22201d'], sepia: ['Sepia', '#f1e6d0', '#43341f'], sage: ['Sage', '#e2eadf', '#23301f'], mist: ['Mist', '#e6ebf1', '#1f2933'],
@@ -99,7 +100,7 @@ export async function open(id) {
 
 export async function close() {
   if (!R) return
-  voice.stop(true); menu(false)
+  voice.stop(true); menu(false); trivia.leave()
   settle(0)
   const r = R; R = null; sleepy(); showBack()
   try { r.view.close() } catch {}
@@ -243,6 +244,7 @@ function keys(e) {
   if (k === ' ' && voice.on()) { e.preventDefault(); return voice.toggle() }
   if (['ArrowRight', 'PageDown', ' ', 'ArrowDown'].includes(k) && !(k === ' ' && e.shiftKey)) next()
   else if (['ArrowLeft', 'PageUp', 'ArrowUp'].includes(k) || k === ' ') prev()
+  else if (k === 'Escape' && trivia.showing()) trivia.hide()
   else if (k === 'Escape') R.sel ? clearSel() : close()
   else if (k === 'b') bookmark(); else if (k === 't') contents(); else if (k === 'n') openNote(R.id); else if (k === 'l') voice.on() ? voice.stop() : voice.start(); else if (k === '/') search()
   else return
@@ -267,7 +269,7 @@ function settle(words) {
   const secs = Math.min((now() - R.turn) / 1000, 180)
   R.turn = now()
   if (R.away) return
-  if (credit(R.id, secs, words) ) { const n = streak(); toast(n > 1 ? `Daily goal met, ${n} days in a row` : 'Daily goal met') }
+  if (credit(R.id, secs, words) ) { const n = streak(); toast(n > 1 ? `Daily goal met, ${n} days in a row` : 'Daily goal met'); trivia.maybe('goal') }
 }
 document.addEventListener('visibilitychange', () => {
   if (!R) return
@@ -291,9 +293,15 @@ function moved(d) {
     const b = book(R.id)
     b.pos = { cfi: d.cfi, pct: +p.toFixed(5), at: now() }
     save()
-    if (!jump) milestone(old.pct, p)
+    if (trivia.showing()) trivia.hide()
+    if (!jump) { milestone(old.pct, p); chapterEnd(old.from, from) }
   }
   show()
+}
+// Did this page turn finish a real chapter? Title pages and the like don't count.
+function chapterEnd(a, z) {
+  const t = R.local.ticks, i = t.findLastIndex(x => x[0] > a + 1 && x[0] <= z + 1)
+  if (i > 0 && t[i][0] - t[i - 1][0] >= 300 && z < R.local.story) trivia.maybe('chapter')
 }
 function milestone(a, z) {
   const b = book(R.id), hit = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => n / 10).findLast(m => a < m && z >= m)
@@ -307,7 +315,8 @@ function finish() {
   if (!R) return
   const b = book(R.id)
   settle(0)
-  const first = status(b) !== 'finished'
+  const first = status(b) !== 'finished', cards = trivia.totalOf(b)
+  trivia.leave()
   if (first) { b.ms = 1; setStatus(b, 'finished') }
   if (first && prefs.confetti) setTimeout(() => confetti(260), 150)
   const mins = Object.values(b.secs ?? {}).reduce((x, y) => x + y, 0) / 60, up = queue()[0]
@@ -315,9 +324,10 @@ function finish() {
     <p class="mute">${mins >= 1 ? `${fmtMins(mins)} of reading in this app. ` : ''}${plural(b.meta.story, 'word')}.</p>
     <div class="stack">${up ? `<button class="btn" data-do="next">Start ${esc(up.meta.title)}</button>` : ''}
     <button class="btn ${up ? 'quiet' : ''}" data-do="home">Back to home</button>
+    ${cards && prefs.trivia !== 'off' ? `<button class="btn quiet" data-do="cards">See all ${cards} trivia cards</button>` : ''}
     <button class="btn quiet" data-do="stay">Keep looking around</button>
     ${first ? '<button class="btn quiet" data-do="undo">I haven’t finished yet</button>' : ''}</div>`, {
-    home: () => close(), stay: () => closeSheet(), undo: () => { const b = book(R.id); b.ms = .9; setStatus(b, 'reading'); closeSheet() },
+    home: () => close(), cards: async () => { const id = R.id; await close(); document.dispatchEvent(new CustomEvent('open-notebook', { detail: id })) }, stay: () => closeSheet(), undo: () => { const b = book(R.id); b.ms = .9; setStatus(b, 'reading'); closeSheet() },
     next: async () => { await close(); document.dispatchEvent(new CustomEvent('open-book', { detail: up.id })) },
   })
 }
@@ -555,7 +565,9 @@ const listen = () => { menu(false); voice.on() ? voice.stop() : voice.start() }
 function menu(open) { $('#r-menu').hidden = !open; $('#r-more').setAttribute('aria-expanded', !!open); $('#r-menu [data-m=listen]').lastChild.data = voice.on() ? 'Stop listening' : 'Listen'; if (open) $('#r-menu button').focus({ preventScroll: true }) }
 $('#r-more').onclick = () => menu($('#r-menu').hidden)
 $('#r-menu').onclick = e => { const m = e.target.closest('[data-m]')?.dataset.m; if (m === 'listen') listen(); else if (m) { menu(false); appearance() } }
-voice.attach({ R: () => R, paint: () => paint(), awake: () => stayAwake(), milestone: (a, z) => milestone(a, z), finish: () => finish() })
+voice.attach({ R: () => R, paint: () => paint(), awake: () => stayAwake(), milestone: (a, z) => milestone(a, z), finish: () => finish(), chapter: () => trivia.maybe('chapter'), goal: () => trivia.maybe('goal'), quiet: () => trivia.bring() })
+trivia.attach({ id: () => R?.id, busy: () => voice.playing() || !!R?.sel || !!document.querySelector('#sheet').open })
+document.querySelector('#sheet').addEventListener('close', () => trivia.bring())
 $('#r-mark').onclick = () => bookmark()
 $('#r-done').onclick = () => finish()
 $('#r-back').onclick = async () => { const j = R?.jumped; if (!j) return; R.jumped = null; R.skip = true; touch(); await R.view.goTo(j.cfi); showBack() }

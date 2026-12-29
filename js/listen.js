@@ -195,7 +195,7 @@ async function keep(force) {
   if (!L || (!force && now() - L.kept < 20000)) return
   const r = H.R(), l = L, x = l.q[0] ?? l.done, secs = l.secs; if (!r) return
   l.kept = now(); l.secs = 0; r.turn = now()
-  if (secs >= 1 && credit(r.id, secs, 0)) { const n = streak(); toast(n > 1 ? `Daily goal met, ${n} days in a row` : 'Daily goal met') }
+  if (secs >= 1 && credit(r.id, secs, 0)) { const n = streak(); toast(n > 1 ? `Daily goal met, ${n} days in a row` : 'Daily goal met'); H.goal() }
   if (!x || !l.moved) return
   const doc = await docOf(x.i), it = doc && itemsOf(doc)[x.n]; if (!it || H.R() !== r) return
   const g = range(doc, it); g.collapse(true)
@@ -212,6 +212,7 @@ audio.addEventListener('ended', async () => {
   const y = L.q[0]
   if (!y) { await keep(true); stop(); return H.finish() }
   const chapter = H.R().local.ticks.find(t => t[0] > x.word)?.[0]
+  if (chapter != null && y.word >= chapter && y.word < H.R().local.story && chapter - (H.R().local.ticks.findLast(t => t[0] < chapter)?.[0] ?? 0) >= 300) H.chapter()
   if (L.sleep && (L.sleep === 'chapter' ? chapter != null && y.word >= chapter : now() >= L.sleep)) { L.sleep = null; await keep(true); pause(); return toast('Sleep timer: stopped here') }
   sound(); follow(); keep()
 })
@@ -231,7 +232,7 @@ async function begin(x) {
 }
 export function pause() {
   if (!L?.playing) return
-  tally(); L.playing = false; audio.pause(); draw(); keep(true); H.R() && (H.R().turn = now()); H.awake()
+  tally(); L.playing = false; audio.pause(); draw(); keep(true); H.R() && (H.R().turn = now()); H.awake(); H.quiet()
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused'
 }
 export async function resume() {
@@ -285,7 +286,7 @@ export function stop(closing) {
   tally(); keep(true); const c = live(); try { c?.overlayer?.remove('listen') } catch {}
   clear(); L = null; audio.pause(); audio.removeAttribute('src'); clearInterval(tick)
   $('#r-voice').hidden = true; $('#reader').classList.remove('voiced')
-  if (H.R()) { H.R().turn = now(); if (!closing) { H.paint(); H.awake() } }
+  if (H.R()) { H.R().turn = now(); if (!closing) { H.paint(); H.awake(); H.quiet() } }
   if ('mediaSession' in navigator) { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = 'none' }
   retire = setTimeout(kill, 120000)        // ready for a change of mind, but not hogging memory all evening
 }

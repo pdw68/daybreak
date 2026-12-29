@@ -37,14 +37,14 @@ export const prefs = Object.assign({
   theme: 'auto', font: 'literata', size: 19, leading: 1.6, margin: innerWidth < 700 ? 3 : 7, align: 'justify', hyphens: true, spread: true, light: 'paper', dark: 'black',
   footL: 'pct', footC: 'none', footR: 'chpage', bar: false, awake: 10,
   edges: true, confetti: true, animate: true, sort: 'recent', filter: 'all', view: 'grid',
-  voice: 'af_heart', rate: 1, heard: false,
+  voice: 'af_heart', rate: 1, heard: false, trivia: 'some',
 }, ls.get('daybreak:prefs', {}))
 if ('justify' in prefs) { prefs.align = prefs.justify ? 'justify' : 'left'; delete prefs.justify }   // from 1.0
 export const savePrefs = () => ls.set('daybreak:prefs', prefs)
 export const syncCfg = Object.assign({ token: '', gist: '', last: 0, err: '' }, ls.get('daybreak:sync', {}))
 export const saveSyncCfg = () => ls.set('daybreak:sync', syncCfg)
 
-const blank = () => ({ v: 1, books: {}, marks: {}, days: {}, speed: {}, goals: { daily: 20, yearly: 12, at: 0 } })
+const blank = () => ({ v: 1, books: {}, marks: {}, days: {}, speed: {}, cards: {}, packs: {}, goals: { daily: 20, yearly: 12, at: 0 } })
 export let S = blank()
 const listeners = new Set()
 export const onChange = f => listeners.add(f)
@@ -78,6 +78,8 @@ export function merge(a, b) {
     const x = a.speed?.[d], y = b.speed?.[d]
     out.speed[d] = !x ? y : !y ? x : (x.s >= y.s ? x : y)
   }
+  out.cards = maxEach(a.cards, b.cards)
+  for (const id of new Set([...Object.keys(a.packs ?? {}), ...Object.keys(b.packs ?? {})])) out.packs[id] = newer(a.packs?.[id], b.packs?.[id])
   out.goals = newer(a.goals, b.goals)
   return out
 }

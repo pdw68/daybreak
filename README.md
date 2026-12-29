@@ -47,6 +47,19 @@ Choose **Listen** (the headphones, or the three dots on a phone). A voice reads 
 - Listening moves your place and counts toward your daily goal.
 - To free the space: Settings, Voice, **Remove the voice download**.
 
+## Trivia
+
+Cards turn up after some chapters and when you meet your daily goal, never in the middle of a page. While a voice is reading they wait until you pause. They collect in the Notebook, each with its source. For a book you're still reading, the source links stay off until you finish, because an interview can hold spoilers. Settings, Trivia sets how often cards appear or turns them off.
+
+Settings, Trivia, **Add a trivia pack** takes a small JSON file for one book, and it syncs to your other devices:
+
+```json
+{ "daybreak": "trivia", "v": 1, "id": "my-book", "title": "My Book", "author": "A. Writer",
+  "cards": [ { "id": "first", "t": "Title", "b": "The fact.", "s": "Source name", "u": "https://...", "after": 0.5 } ] }
+```
+
+`title` and `author` must match the book. `after` is optional: 0.5 holds the card until you're halfway through.
+
 ## Updating
 
 Upload the new files over the old ones on GitHub and wait a few minutes. Then, in the app, Settings, Version, **Check for updates**. Your books and places stay put.

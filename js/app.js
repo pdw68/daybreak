@@ -5,6 +5,7 @@ import { backupJSON, backupZip, openBackup } from './backup.js'
 import * as reader from './reader.js'
 import * as cloud from './sync.js'
 import { sheet, toast, closeSheet } from './ui.js'
+import * as trivia from './trivia.js'
 import { voiceSheet } from './listen.js'
 import { openNote, flushNote, refreshNote } from './notes.js'
 
@@ -125,6 +126,7 @@ const ofKind = (id, kind) => marks(id).filter(m => m.kind === kind && book(m.boo
 const place = m => `${m.chapter ? esc(m.chapter) + ', ' : ''}${Math.round(m.pct * 100)}%`
 const hasNote = b => !!journal(b.id).trim()
 function notebook() {
+  if (markBook === 'random') { const cs = trivia.randoms(); return `<button class="backto" data-act="hl-book" data-id="">${ic('back')}All books</button><header class="page"><h1>Random trivia<small>${cs.length} of ${trivia.randomTotal()} collected</small></h1></header>${trivia.list(cs, true)}` }
   const b = markBook && book(markBook)
   if (b) {
     const hl = ofKind(b.id, 'highlight'), bm = ofKind(b.id, 'bookmark'), note = journal(b.id).trim()
@@ -132,16 +134,22 @@ function notebook() {
       <header class="page"><h1>${esc(b.meta.title)}<small>${esc(b.meta.author)}</small></h1>${hl.length || bm.length || note ? `<button class="btn quiet" data-act="export-marks" data-id="${b.id}">Export</button>` : ''}</header>
       <section class="panel"><button class="notecard" data-act="note" data-id="${b.id}"><h2>Note</h2>${note ? `<span>${esc(note)}</span><em>Open note</em>` : '<em>Start a note</em>'}</button></section>
       <section class="panel"><h2>Highlights${hl.length ? `<span>${hl.length}</span>` : ''}</h2>${hl.map(m => `<button class="hl" data-act="goto" data-id="${m.id}" style="--c:${reader.COLORS[m.color]}"><span>${esc(m.text)}</span>${m.note ? `<em>${esc(m.note)}</em>` : ''}<small>${place(m)}</small></button><div class="hlx">${m.note ? `<button data-act="edit-mark" data-id="${m.id}">Edit its note</button>` : ''}<button class="rm" data-act="rm-mark" data-id="${m.id}">Remove</button></div>`).join('') || '<p class="mute">Select text while you’re reading and pick a color.</p>'}</section>
-      ${bm.length ? `<section class="panel"><h2>Bookmarks<span>${bm.length}</span></h2>${bm.map(m => `<button class="hl bm" data-act="goto" data-id="${m.id}"><span>${esc(m.text || 'Bookmarked page')}</span><small>${place(m)}</small></button><div class="hlx"><button class="rm" data-act="rm-mark" data-id="${m.id}">Remove</button></div>`).join('')}</section>` : ''}`
+      ${bm.length ? `<section class="panel"><h2>Bookmarks<span>${bm.length}</span></h2>${bm.map(m => `<button class="hl bm" data-act="goto" data-id="${m.id}"><span>${esc(m.text || 'Bookmarked page')}</span><small>${place(m)}</small></button><div class="hlx"><button class="rm" data-act="rm-mark" data-id="${m.id}">Remove</button></div>`).join('')}</section>` : ''}
+      ${triviaPanel(b)}`
   }
   // every book with something in it, plus whatever is being read now so a note can be started
   const when = b => Math.max(b.journal?.at ?? 0, status(b) === 'reading' ? lastOpened(b) : 0, ...marks(b.id).map(m => m.at))
-  const list = books().filter(b => hasNote(b) || marks(b.id).length || status(b) === 'reading').sort((a, b) => when(b) - when(a))
+  const luck = trivia.randoms().length, list = books().filter(b => hasNote(b) || marks(b.id).length || trivia.cardsOf(b).length || status(b) === 'reading').sort((a, b) => when(b) - when(a))
   return `<header class="page"><h1>Notebook</h1>${list.some(b => hasNote(b) || marks(b.id).length) ? '<button class="btn quiet" data-act="export-marks" data-id="">Export all</button>' : ''}</header>${list.length
     ? `<ul class="hlbooks">${list.map(b => { const hl = ofKind(b.id, 'highlight'), bm = ofKind(b.id, 'bookmark')
-      const has = [hasNote(b) && 'Note', hl.length && plural(hl.length, 'highlight'), bm.length && plural(bm.length, 'bookmark')].filter(Boolean).join(', ')
+      const has = [hasNote(b) && 'Note', hl.length && plural(hl.length, 'highlight'), bm.length && plural(bm.length, 'bookmark'), trivia.cardsOf(b).length && plural(trivia.cardsOf(b).length, 'trivia card')].filter(Boolean).join(', ')
       return `<li><button data-act="hl-book" data-id="${b.id}">${cover(b)}<span><b>${esc(b.meta.title)}</b><small>${esc(b.meta.author)}</small><small>${has || 'Nothing yet'}</small>${hl.length ? `<span class="dots" aria-hidden="true">${Object.entries(reader.COLORS).filter(([k]) => hl.some(m => m.color === k)).map(([, c]) => `<i style="--c:${c}"></i>`).join('')}</span>` : ''}</span></button></li>` }).join('')}</ul>`
-    : '<p class="empty">Your notes, highlights and bookmarks collect here, book by book, once you start reading.</p>'}`
+    : luck ? '' : '<p class="empty">Your notes, highlights and bookmarks collect here, book by book, once you start reading.</p>'}${luck ? `<section class="panel"><button class="luck" data-act="hl-book" data-id="random"><b>Random trivia</b><span>${luck} of ${trivia.randomTotal()} collected</span></button></section>` : ''}`
+}
+function triviaPanel(b) {
+  const cs = trivia.cardsOf(b), of = trivia.totalOf(b), end = status(b) === 'finished'
+  if (!of || (prefs.trivia === 'off' && !cs.length)) return ''
+  return `<section class="panel"><h2>Trivia<span>${cs.length} of ${of}</span></h2>${cs.length ? trivia.list(cs, end) : ''}${end ? '' : `<p class="mute">${cs.length ? 'More turn up' : 'Cards turn up'} as you read. Finishing the book reveals the rest and opens the source links, which could hold spoilers until then.</p>`}</section>`
 }
 
 // ---------------------------------------------------------------- shell
@@ -290,12 +298,16 @@ async function settings() {
       <p class="mute">A secret gist isn’t listed anywhere, but anyone who has its link can read it. That includes book titles, highlights and your notes.</p>`
   sheet(`<h2>Settings</h2><h3>Sync</h3>${syncUI}
     <h3>Reading</h3><div class="row"><button class="btn quiet" data-do="look">Appearance</button><button class="btn quiet" data-do="voice">Voice</button><button class="btn quiet" data-do="goals">Goals</button></div>
+    <h3>Trivia</h3><label class="setting"><span>Show cards</span><select data-change="often">${Object.entries(trivia.OFTEN).map(([k, v]) => `<option value="${k}" ${prefs.trivia === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label><p class="mute">Cards appear after some chapters and when you meet your daily goal, and collect in your Notebook.</p>${trivia.added().map(p => `<div class="setting"><span>${esc(p.title)}, ${plural(p.cards.length, 'card')}</span><button class="btn quiet" data-do="unpack" data-id="${esc(p.id)}">Remove</button></div>`).join('')}<div class="row" style="margin-top:14px"><button class="btn quiet" data-do="pack">Add a trivia pack</button></div><input id="pack" type="file" accept=".json,application/json" data-change="pack" hidden>
     <h3>Backup</h3><p>A full backup is one ZIP with your books, places, highlights, stats and settings. Without books, it’s a much smaller file.</p><div class="row">${here.size ? `<button class="btn quiet" data-do="saveAll">Back up with books (${size(bytes)})</button>` : ''}<button class="btn quiet" data-do="save">Back up without books</button><button class="btn quiet" data-do="load">Restore a backup</button></div>${away ? `<p class="mute">${plural(away, 'book')} in your library ${away === 1 ? 'isn’t' : 'aren’t'} on this device, so the full backup can’t include ${away === 1 ? 'its file' : 'their files'}.</p>` : ''}<input id="restore" type="file" accept=".json,.zip,application/json,application/zip" data-change="restore" hidden>
     <h3>Storage</h3><p class="mute">${plural(here.size, 'book')} on this device${est?.usage ? `, using ${(est.usage / 1048576).toFixed(0)} MB` : ''}.</p>
     <h3>Version</h3><p id="ver">Daybreak ${APP.version}, ${fmtDate(APP.date, { month: 'long', day: 'numeric', year: 'numeric' })}</p><div class="row" id="verb"><button class="btn quiet" data-do="check">Check for updates</button></div>`, {
     check: checkUI, update: applyUpdate,
     connect: async f => { const b = f.querySelector('button'); b.disabled = true; b.textContent = 'Connecting…'; try { await cloud.connect(new FormData(f).get('token')); toast('Sync is on'); render() } finally { settings() } },
     now: async () => { await cloud.sync(); render(); settings() }, off: () => { cloud.disconnect(); settings() },
+    often: i => { prefs.trivia = i.value; savePrefs(); render() },
+    pack: async i => { if (!i.files) return $('#pack').click(); if (!i.files[0]) return; const { pack, book: b } = await trivia.addPack(i.files[0]); render(); await settings(); toast(b ? `Added ${plural(pack.cards.length, 'card')} for ${b.meta.title}` : `Added. The cards will appear once ${pack.title} is in your library.`) },
+    unpack: b => { trivia.dropPack(b.dataset.id); render(); settings() },
     look: () => reader.appearance(), voice: () => voiceSheet(), goals, save: () => saveFile(`daybreak-backup-${dayKey()}.json`, backupJSON(), 'application/json'), saveAll: fullBackup,
     load: () => $('#restore').click(),
     restore: i => restore(i.files[0]),
@@ -313,6 +325,7 @@ function exportMarks(only) {
   saveFile(only ? `${book(only).meta.title.replace(/[^\p{L}\p{N} ._-]+/gu, '').trim() || 'Book'} notebook.md` : 'notebook.md', list.map(page).join('\n\n') + '\n', 'text/markdown')
 }
 
+document.addEventListener('open-notebook', e => { tab = 'marks'; markBook = e.detail; render(); scrollTo(0, 0) })
 const ACTS = {
   tab: go, hero: id => { hero = id; render() }, open: openBook, book: details, add: pick, settings, goals, 'export-marks': exportMarks,
   'see-all': () => { prefs.filter = 'unread'; prefs.sort = 'added'; savePrefs(); query = ''; go('library') }, view: () => { prefs.view = prefs.view === 'list' ? 'grid' : 'list'; savePrefs(); render() },
@@ -339,7 +352,7 @@ addEventListener('drop', e => { if (hasFiles(e)) { e.preventDefault(); depth = 0
 document.addEventListener('visibilitychange', () => { if (document.hidden) persist(); else soon() })
 
 try {
-  await load(); await loadHere(); await loadCovers()
+  await load(); await loadHere(); await loadCovers(); trivia.load().then(() => { if (tab === 'marks') render() })
   render()
   onChange(soon)
   cloud.beforePull(flushNote)

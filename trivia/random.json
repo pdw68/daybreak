@@ -1,0 +1,837 @@
+{
+ "cards": [
+  {
+   "id": "all-in-a-row",
+   "t": "All in a row",
+   "b": "Every other planet in the solar system could squeeze into the gap between Earth and the Moon. Just barely, and only if Saturn and Jupiter agreed to stand sideways.",
+   "s": "Space.com",
+   "u": "https://www.space.com/35695-weirdest-solar-system-facts.html"
+  },
+  {
+   "id": "everest-times-three",
+   "t": "Everest, times three",
+   "b": "Olympus Mons, a volcano on Mars, stands about three times as high as Mount Everest and is roughly 370 miles across.",
+   "s": "Space.com",
+   "u": "https://www.space.com/35695-weirdest-solar-system-facts.html"
+  },
+  {
+   "id": "the-planet-that-rolls",
+   "t": "The planet that rolls",
+   "b": "Uranus is tipped so far over that it more or less rolls around the Sun on its side. One lap takes 84 years.",
+   "s": "Space.com",
+   "u": "https://www.space.com/35695-weirdest-solar-system-facts.html"
+  },
+  {
+   "id": "not-quite-out-the-door",
+   "t": "Not quite out the door",
+   "b": "Voyager 1 reached interstellar space in 2012. Clearing the Oort cloud, the solar system’s outermost shell, will take it at least another 14,000 years.",
+   "s": "Space.com",
+   "u": "https://www.space.com/35695-weirdest-solar-system-facts.html"
+  },
+  {
+   "id": "the-incredible-shrinking-storm",
+   "t": "The incredible shrinking storm",
+   "b": "Jupiter’s Great Red Spot has been getting smaller. By 2014 it had shrunk to about half its historic width.",
+   "s": "Space.com",
+   "u": "https://www.space.com/35695-weirdest-solar-system-facts.html"
+  },
+  {
+   "id": "a-noble-crash",
+   "t": "A noble crash",
+   "b": "NASA flew its Galileo probe into Jupiter on purpose, so it could never contaminate Europa, a moon that may hide an ocean.",
+   "s": "Space.com",
+   "u": "https://www.space.com/35695-weirdest-solar-system-facts.html"
+  },
+  {
+   "id": "a-six-sided-storm",
+   "t": "A six-sided storm",
+   "b": "There’s a hexagon at Saturn’s north pole. It’s a storm wider than two Earths, and it has been turning since at least the 1980s.",
+   "s": "Space.com",
+   "u": "https://www.space.com/35695-weirdest-solar-system-facts.html"
+  },
+  {
+   "id": "small-rock-fancy-jewelry",
+   "t": "Small rock, fancy jewelry",
+   "b": "Rings aren’t only for planets. In 2014 astronomers announced that Chariklo, a mere asteroid, has a set of its own.",
+   "s": "Space.com",
+   "u": "https://www.space.com/35695-weirdest-solar-system-facts.html"
+  },
+  {
+   "id": "the-accidental-comet-hunter",
+   "t": "The accidental comet hunter",
+   "b": "SOHO was built to watch the Sun. On the side, it has turned up more than 2,400 comets.",
+   "s": "Space.com",
+   "u": "https://www.space.com/35695-weirdest-solar-system-facts.html"
+  },
+  {
+   "id": "bring-a-different-swimsuit",
+   "t": "Bring a different swimsuit",
+   "b": "Saturn’s moon Titan has lakes, but they’re filled with methane and ethane instead of water.",
+   "s": "Space.com",
+   "u": "https://www.space.com/35695-weirdest-solar-system-facts.html"
+  },
+  {
+   "id": "io-lets-it-all-out",
+   "t": "Io lets it all out",
+   "b": "Volcanoes on Jupiter’s moon Io can throw material nearly 200 miles high.",
+   "s": "Space.com",
+   "u": "https://www.space.com/35695-weirdest-solar-system-facts.html"
+  },
+  {
+   "id": "mercury-is-shriveling",
+   "t": "Mercury is shriveling",
+   "b": "The smallest planet is still getting smaller. Little cliffs on its surface suggest that Mercury is contracting as it cools.",
+   "s": "Space.com",
+   "u": "https://www.space.com/35695-weirdest-solar-system-facts.html"
+  },
+  {
+   "id": "hold-on-to-your-hat",
+   "t": "Hold on to your hat",
+   "b": "Neptune’s winds reach about 1,500 miles an hour.",
+   "s": "Space.com",
+   "u": "https://www.space.com/35695-weirdest-solar-system-facts.html"
+  },
+  {
+   "id": "longest-day-ever",
+   "t": "Longest day ever",
+   "b": "Venus takes 243 Earth days to turn once, but only about 225 to circle the Sun. Its day outlasts its year.",
+   "s": "Royal Museums Greenwich",
+   "u": "https://www.rmg.co.uk/explore/interesting-facts-about-venus"
+  },
+  {
+   "id": "the-world-s-biggest-bath-toy",
+   "t": "The world’s biggest bath toy",
+   "b": "Saturn is less dense than water. Find a big enough tub and it would float.",
+   "s": "NASA",
+   "u": "https://www.jpl.nasa.gov/edu/pdfs/ss_extreme_poster.pdf"
+  },
+  {
+   "id": "a-very-tall-geyser",
+   "t": "A very tall geyser",
+   "b": "The Webb telescope caught Saturn’s little moon Enceladus spraying water vapor about 6,000 miles into space. That’s nearly 20 times the moon’s own width.",
+   "s": "Mental Floss",
+   "u": "https://www.mentalfloss.com/posts/facts-we-learned-2023"
+  },
+  {
+   "id": "earth-s-borrowed-moon",
+   "t": "Earth’s borrowed moon",
+   "b": "For about two months in 2024, Earth had a second, tiny “mini-moon”: a passing asteroid called 2024 PT5.",
+   "s": "Mental Floss",
+   "u": "https://www.mentalfloss.com/facts-we-learned-2024"
+  },
+  {
+   "id": "we-moved-the-pole",
+   "t": "We moved the pole",
+   "b": "Between 1993 and 2010, people pumped out so much groundwater that it helped shift Earth’s axis by about 31 inches.",
+   "s": "Mental Floss",
+   "u": "https://www.mentalfloss.com/posts/facts-we-learned-2023"
+  },
+  {
+   "id": "moon-wars",
+   "t": "Moon wars",
+   "b": "Jupiter overtook Saturn for most known moons in 2023. A few months later, astronomers recognized more than 60 new ones at Saturn, and it took the crown right back.",
+   "s": "Mental Floss",
+   "u": "https://www.mentalfloss.com/posts/facts-we-learned-2023"
+  },
+  {
+   "id": "trees-versus-stars",
+   "t": "Trees versus stars",
+   "b": "There are probably more trees on Earth than stars in the Milky Way.",
+   "s": "Stacker",
+   "u": "https://stacker.com/stories/environment/20-scientific-facts-sound-made-are-completely-real"
+  },
+  {
+   "id": "older-than-trees",
+   "t": "Older than trees",
+   "b": "Sharks were around before trees were.",
+   "s": "Stacker",
+   "u": "https://stacker.com/stories/environment/20-scientific-facts-sound-made-are-completely-real"
+  },
+  {
+   "id": "cube-it",
+   "t": "Cube it",
+   "b": "Wombats leave cube-shaped droppings, often set out on rocks and logs as a sort of signpost.",
+   "s": "Stacker",
+   "u": "https://stacker.com/stories/environment/20-scientific-facts-sound-made-are-completely-real"
+  },
+  {
+   "id": "heart-heart-heart",
+   "t": "Heart, heart, heart",
+   "b": "An octopus has three hearts: two for the gills and one for everything else. Its blood is blue.",
+   "s": "Stacker",
+   "u": "https://stacker.com/stories/environment/20-scientific-facts-sound-made-are-completely-real"
+  },
+  {
+   "id": "no-date-required",
+   "t": "No date required",
+   "b": "A female Komodo dragon can lay fertile eggs without ever meeting a male.",
+   "s": "BBC Wildlife",
+   "u": "https://www.discoverwildlife.com/animal-facts/facts-about-animals"
+  },
+  {
+   "id": "pink-all-the-way-down",
+   "t": "Pink all the way down",
+   "b": "Flamingos are pink inside, too. The pigment in their food colors their tissues and even their egg yolks.",
+   "s": "BBC Wildlife",
+   "u": "https://www.discoverwildlife.com/animal-facts/facts-about-animals"
+  },
+  {
+   "id": "that-s-a-lot-of-dentistry",
+   "t": "That’s a lot of dentistry",
+   "b": "A snail can have around 14,000 teeth, all of them on a ribbon in its mouth.",
+   "s": "BBC Wildlife",
+   "u": "https://www.discoverwildlife.com/animal-facts/facts-about-animals"
+  },
+  {
+   "id": "slimed",
+   "t": "Slimed",
+   "b": "A hagfish can fill the water around it with a quart of slime in under a tenth of a second. Predators get a gill-clogging mouthful.",
+   "s": "BBC Wildlife",
+   "u": "https://www.discoverwildlife.com/animal-facts/facts-about-animals"
+  },
+  {
+   "id": "all-beak",
+   "t": "All beak",
+   "b": "The sword-billed hummingbird’s beak grows to nearly five inches, longer than the rest of its body.",
+   "s": "BBC Wildlife",
+   "u": "https://www.discoverwildlife.com/animal-facts/facts-about-animals"
+  },
+  {
+   "id": "the-solar-powered-slug",
+   "t": "The solar-powered slug",
+   "b": "A tiny sea slug called Costasiella keeps the chloroplasts from the algae it eats and uses them to make food from sunlight.",
+   "s": "BBC Wildlife",
+   "u": "https://www.discoverwildlife.com/animal-facts/facts-about-animals"
+  },
+  {
+   "id": "starting-over",
+   "t": "Starting over",
+   "b": "When things go badly, the “immortal” jellyfish can turn itself back into its younger form and begin again.",
+   "s": "BBC Wildlife",
+   "u": "https://www.discoverwildlife.com/animal-facts/facts-about-animals"
+  },
+  {
+   "id": "frequent-flyer",
+   "t": "Frequent flyer",
+   "b": "One tagged Arctic tern covered nearly 60,000 miles in a single round trip.",
+   "s": "BBC Wildlife",
+   "u": "https://www.discoverwildlife.com/animal-facts/facts-about-animals"
+  },
+  {
+   "id": "some-nest",
+   "t": "Some nest",
+   "b": "A pair of Florida bald eagles built a nest almost 20 feet deep that weighed over two tons. It’s the largest bird nest on record.",
+   "s": "BBC Wildlife",
+   "u": "https://www.discoverwildlife.com/animal-facts/facts-about-animals"
+  },
+  {
+   "id": "the-thickest-coat",
+   "t": "The thickest coat",
+   "b": "A sea otter can have up to about a million hairs on one square inch of skin.",
+   "s": "BBC Wildlife",
+   "u": "https://www.discoverwildlife.com/animal-facts/facts-about-animals"
+  },
+  {
+   "id": "quick-change",
+   "t": "Quick change",
+   "b": "A cuttlefish can change color in about a fifth of a second.",
+   "s": "BBC Wildlife",
+   "u": "https://www.discoverwildlife.com/animal-facts/facts-about-animals"
+  },
+  {
+   "id": "miracle-mike",
+   "t": "Miracle Mike",
+   "b": "In 1945, a chicken named Mike survived losing his head. He lived another 18 months and became famous.",
+   "s": "BBC Wildlife",
+   "u": "https://www.discoverwildlife.com/animal-facts/facts-about-animals"
+  },
+  {
+   "id": "orange-you-a-boy",
+   "t": "Orange you a boy?",
+   "b": "Most ginger cats are male. The ginger gene rides on the X chromosome, so a female needs two copies and a male needs only one.",
+   "s": "BBC Wildlife",
+   "u": "https://www.discoverwildlife.com/animal-facts/facts-about-animals"
+  },
+  {
+   "id": "older-than-the-country",
+   "t": "Older than the country",
+   "b": "Greenland sharks may live for around 400 years. If so, some swimming today were born before the United States was.",
+   "s": "BBC Wildlife",
+   "u": "https://www.discoverwildlife.com/animal-facts/facts-about-animals"
+  },
+  {
+   "id": "the-hunting-party",
+   "t": "The hunting party",
+   "b": "The big blue octopus goes hunting with fish. They scout and flush out the prey, and it does the grabbing.",
+   "s": "Mental Floss",
+   "u": "https://www.mentalfloss.com/facts-we-learned-2024"
+  },
+  {
+   "id": "the-great-escape",
+   "t": "The great escape",
+   "b": "Researchers X-rayed fish that had just swallowed young eels. Nine of the 32 eels wriggled back out through the gills.",
+   "s": "Mental Floss",
+   "u": "https://www.mentalfloss.com/facts-we-learned-2024"
+  },
+  {
+   "id": "in-defense-of-the-dodo",
+   "t": "In defense of the dodo",
+   "b": "The dodo probably wasn’t the waddling oaf of legend. A review of old records and bones suggests it was quick on its feet.",
+   "s": "Mental Floss",
+   "u": "https://www.mentalfloss.com/facts-we-learned-2024"
+  },
+  {
+   "id": "hats-for-science",
+   "t": "Hats for science",
+   "b": "To study pain in cats without sedating them, Montreal researchers held the brain sensors in place with little crocheted hats.",
+   "s": "Mental Floss",
+   "u": "https://www.mentalfloss.com/facts-we-learned-2024"
+  },
+  {
+   "id": "a-tough-patient",
+   "t": "A tough patient",
+   "b": "A kind soul in England rescued a motionless baby hedgehog and took it to a wildlife hospital. It was the pom-pom from a hat.",
+   "s": "Mental Floss",
+   "u": "https://www.mentalfloss.com/facts-we-learned-2024"
+  },
+  {
+   "id": "case-closed",
+   "t": "Case closed?",
+   "b": "A 2024 study found that Bigfoot sightings rise by about 4 percent for every extra 1,000 black bears in an area.",
+   "s": "Mental Floss",
+   "u": "https://www.mentalfloss.com/facts-we-learned-2024"
+  },
+  {
+   "id": "not-a-panda",
+   "t": "Not a panda",
+   "b": "Visitors to a Chinese zoo in 2024 noticed that its “panda dogs” were chow chows with a dye job.",
+   "s": "Mental Floss",
+   "u": "https://www.mentalfloss.com/facts-we-learned-2024"
+  },
+  {
+   "id": "ticks-can-fly-sort-of",
+   "t": "Ticks can fly, sort of",
+   "b": "Static electricity can pull a tick through the air onto a passing animal, across a gap several times its own length.",
+   "s": "Mental Floss",
+   "u": "https://www.mentalfloss.com/posts/facts-we-learned-2023"
+  },
+  {
+   "id": "the-mare-in-nightmare",
+   "t": "The mare in nightmare",
+   "b": "She isn’t a horse. In the Middle Ages, a “mare” was an evil spirit that sat on sleepers and smothered them.",
+   "s": "Dictionary.com",
+   "u": "https://www.dictionary.com/e/these-words-have-unbelievable-origins/"
+  },
+  {
+   "id": "sharp-words",
+   "t": "Sharp words",
+   "b": "“Sarcasm” goes back to a Greek word meaning to tear flesh. Seems about right.",
+   "s": "Dictionary.com",
+   "u": "https://www.dictionary.com/e/these-words-have-unbelievable-origins/"
+  },
+  {
+   "id": "ghosts-in-the-trees",
+   "t": "Ghosts in the trees",
+   "b": "“Lemur” comes from the Latin for ghosts, probably because the animals come out at night.",
+   "s": "Dictionary.com",
+   "u": "https://www.dictionary.com/e/these-words-have-unbelievable-origins/"
+  },
+  {
+   "id": "water-of-life",
+   "t": "Water of life",
+   "b": "“Whiskey” traces back, by way of Gaelic, to a Latin phrase meaning “water of life.”",
+   "s": "Dictionary.com",
+   "u": "https://www.dictionary.com/e/these-words-have-unbelievable-origins/"
+  },
+  {
+   "id": "a-demotion-for-nimrod",
+   "t": "A demotion for Nimrod",
+   "b": "In the Bible, Nimrod was a mighty hunter. By the 1980s his name meant a klutz, and nobody is quite sure why.",
+   "s": "Dictionary.com",
+   "u": "https://www.dictionary.com/e/these-words-have-unbelievable-origins/"
+  },
+  {
+   "id": "with-great-power",
+   "t": "With great power",
+   "b": "“Spider sense” was in print nearly 50 years before anyone said “spidey sense.”",
+   "s": "Mental Floss",
+   "u": "https://www.mentalfloss.com/posts/facts-we-learned-2023"
+  },
+  {
+   "id": "jane-austen-wordsmith",
+   "t": "Jane Austen, wordsmith",
+   "b": "The earliest known use of the word “outsider” is in a letter Jane Austen wrote in 1800.",
+   "s": "Interesting Literature",
+   "u": "https://interestingliterature.com/2015/09/100-interesting-facts-about-famous-authors/"
+  },
+  {
+   "id": "a-dark-horse",
+   "t": "A dark horse",
+   "b": "The phrase “dark horse” comes from an 1831 novel by Benjamin Disraeli, who later became prime minister.",
+   "s": "Interesting Literature",
+   "u": "https://interestingliterature.com/2015/09/100-interesting-facts-about-famous-authors/"
+  },
+  {
+   "id": "the-king-is-stuck",
+   "t": "The king is stuck",
+   "b": "“Checkmate” comes from a Persian phrase meaning that the king has nowhere left to go.",
+   "s": "Smithsonian Magazine",
+   "u": "https://www.smithsonianmag.com/science-nature/best-board-games-ancient-world-180974094/"
+  },
+  {
+   "id": "first-cup",
+   "t": "First cup",
+   "b": "The earliest record of someone in England having a cup of tea is in Samuel Pepys’s diary, on September 25, 1660.",
+   "s": "Interesting Literature",
+   "u": "https://interestingliterature.com/2015/09/100-interesting-facts-about-famous-authors/"
+  },
+  {
+   "id": "one-costly-comma",
+   "t": "One costly comma",
+   "b": "In 1952, Mickey Spillane had 50,000 copies of “Kiss Me, Deadly” destroyed. The cover had left out the comma.",
+   "s": "Interesting Literature",
+   "u": "https://interestingliterature.com/2015/09/100-interesting-facts-about-famous-authors/"
+  },
+  {
+   "id": "two-hundred-noes",
+   "t": "Two hundred noes",
+   "b": "Louis L’Amour was rejected 200 times before he sold a book. He went on to sell about 320 million.",
+   "s": "Interesting Literature",
+   "u": "https://interestingliterature.com/2015/09/100-interesting-facts-about-famous-authors/"
+  },
+  {
+   "id": "job-offer-king",
+   "t": "Job offer: king",
+   "b": "Edward Bulwer-Lytton, the novelist behind “It was a dark and stormy night,” was offered the throne of Greece in 1862. He passed.",
+   "s": "Interesting Literature",
+   "u": "https://interestingliterature.com/2015/09/100-interesting-facts-about-famous-authors/"
+  },
+  {
+   "id": "on-the-roll",
+   "t": "On the roll",
+   "b": "Jack Kerouac typed “On the Road” on a single roll of paper 120 feet long, so he never had to stop and change the page.",
+   "s": "Interesting Literature",
+   "u": "https://interestingliterature.com/2015/09/100-interesting-facts-about-famous-authors/"
+  },
+  {
+   "id": "the-first-emoji",
+   "t": "The first emoji?",
+   "b": "Ambrose Bierce once proposed a new punctuation mark to show laughter. He called it the snigger point.",
+   "s": "Interesting Literature",
+   "u": "https://interestingliterature.com/2015/09/100-interesting-facts-about-famous-authors/"
+  },
+  {
+   "id": "class-size-three",
+   "t": "Class size: three",
+   "b": "Samuel Johnson opened a school in the 1730s and attracted just three pupils. One was David Garrick, who became the greatest actor of the age.",
+   "s": "Interesting Literature",
+   "u": "https://interestingliterature.com/2015/09/100-interesting-facts-about-famous-authors/"
+  },
+  {
+   "id": "everyone-starts-somewhere",
+   "t": "Everyone starts somewhere",
+   "b": "Neil Gaiman’s first book was a biography of Duran Duran.",
+   "s": "Interesting Literature",
+   "u": "https://interestingliterature.com/2015/09/100-interesting-facts-about-famous-authors/"
+  },
+  {
+   "id": "please-look-after-this-bear",
+   "t": "Please look after this bear",
+   "b": "Michael Bond got the idea for Paddington from a toy bear he bought in 1956.",
+   "s": "Interesting Literature",
+   "u": "https://interestingliterature.com/2015/09/100-interesting-facts-about-famous-authors/"
+  },
+  {
+   "id": "dinner-with-geniuses",
+   "t": "Dinner with geniuses",
+   "b": "Marcel Proust and James Joyce met just once, over dinner in 1922. They compared ailments, then admitted they hadn’t read each other’s books.",
+   "s": "Interesting Literature",
+   "u": "https://interestingliterature.com/2015/09/100-interesting-facts-about-famous-authors/"
+  },
+  {
+   "id": "mark-twain-inventor",
+   "t": "Mark Twain, inventor",
+   "b": "In 1871, Mark Twain patented an adjustable strap for clothing. It lives on in the bra.",
+   "s": "Interesting Literature",
+   "u": "https://interestingliterature.com/2015/09/100-interesting-facts-about-famous-authors/"
+  },
+  {
+   "id": "the-demon-bowler",
+   "t": "The demon bowler",
+   "b": "Virginia Woolf was so fierce at cricket as a girl that her family called her “the demon bowler.”",
+   "s": "Interesting Literature",
+   "u": "https://interestingliterature.com/2015/09/100-interesting-facts-about-famous-authors/"
+  },
+  {
+   "id": "better-safe",
+   "t": "Better safe",
+   "b": "Hans Christian Andersen packed a coil of rope whenever he stayed in a hotel, in case he had to escape a fire.",
+   "s": "Interesting Literature",
+   "u": "https://interestingliterature.com/2015/09/100-interesting-facts-about-famous-authors/"
+  },
+  {
+   "id": "dream-team",
+   "t": "Dream team",
+   "b": "J. M. Barrie, who created Peter Pan, ran a cricket team. Arthur Conan Doyle, H. G. Wells and G. K. Chesterton all played for it.",
+   "s": "Interesting Literature",
+   "u": "https://interestingliterature.com/2015/09/100-interesting-facts-about-famous-authors/"
+  },
+  {
+   "id": "fact-checking-eventually",
+   "t": "Fact-checking, eventually",
+   "b": "Anne Brontë’s gravestone gave the wrong age for 164 years before it was corrected.",
+   "s": "Interesting Literature",
+   "u": "https://interestingliterature.com/2015/09/100-interesting-facts-about-famous-authors/"
+  },
+  {
+   "id": "saved-at-the-last-minute",
+   "t": "Saved at the last minute",
+   "b": "Dostoevsky stood before a firing squad in 1849. At the last moment his sentence was changed to four years of hard labor, and we got “Crime and Punishment.”",
+   "s": "Interesting Literature",
+   "u": "https://interestingliterature.com/2015/09/100-interesting-facts-about-famous-authors/"
+  },
+  {
+   "id": "before-the-code",
+   "t": "Before the code",
+   "b": "Dan Brown was a pop singer before he wrote novels. One of his albums was called “Angels and Demons.”",
+   "s": "Interesting Literature",
+   "u": "https://interestingliterature.com/2015/09/100-interesting-facts-about-famous-authors/"
+  },
+  {
+   "id": "i-bet-you-can-t",
+   "t": "I bet you can’t",
+   "b": "Agatha Christie wrote her first detective novel because her sister bet she couldn’t.",
+   "s": "History.com",
+   "u": "https://www.history.com/articles/10-things-you-may-not-know-about-agatha-christie"
+  },
+  {
+   "id": "not-guilty",
+   "t": "Not guilty",
+   "b": "The butler never commits the murder in an Agatha Christie novel. Doctors do, in at least four.",
+   "s": "History.com",
+   "u": "https://www.history.com/articles/10-things-you-may-not-know-about-agatha-christie"
+  },
+  {
+   "id": "the-missing-author",
+   "t": "The missing author",
+   "b": "In 1926 Agatha Christie vanished for 11 days while thousands searched. She turned up at a spa hotel, checked in under the surname of her husband’s mistress.",
+   "s": "History.com",
+   "u": "https://www.history.com/articles/10-things-you-may-not-know-about-agatha-christie"
+  },
+  {
+   "id": "she-knew-her-poisons",
+   "t": "She knew her poisons",
+   "b": "Poison is Agatha Christie’s favorite murder weapon. She learned all about it working in a pharmacy during World War I.",
+   "s": "History.com",
+   "u": "https://www.history.com/articles/10-things-you-may-not-know-about-agatha-christie"
+  },
+  {
+   "id": "romance-on-the-side",
+   "t": "Romance on the side",
+   "b": "Agatha Christie also wrote six romance novels as Mary Westmacott. The secret held for nearly 20 years.",
+   "s": "History.com",
+   "u": "https://www.history.com/articles/10-things-you-may-not-know-about-agatha-christie"
+  },
+  {
+   "id": "don-t-sneeze",
+   "t": "Don’t sneeze",
+   "b": "The Library of Congress owns a copy of “Old King Cole” that’s about the size of the period at the end of this sentence.",
+   "s": "Library of Congress",
+   "u": "https://www.loc.gov/about/fascinating-facts/"
+  },
+  {
+   "id": "coffee-table-not-included",
+   "t": "Coffee table not included",
+   "b": "The largest book at the Library of Congress measures five feet by seven. It’s full of photos of Bhutan.",
+   "s": "Library of Congress",
+   "u": "https://www.loc.gov/about/fascinating-facts/"
+  },
+  {
+   "id": "jefferson-to-the-rescue",
+   "t": "Jefferson to the rescue",
+   "b": "After British troops burned the Library of Congress in 1814, Congress restocked it with Thomas Jefferson’s own books: all 6,487 of them, for $23,950.",
+   "s": "Library of Congress",
+   "u": "https://www.loc.gov/about/fascinating-facts/"
+  },
+  {
+   "id": "something-old",
+   "t": "Something old",
+   "b": "The oldest writing in the Library of Congress is on a clay tablet from 2040 B.C.",
+   "s": "Library of Congress",
+   "u": "https://www.loc.gov/about/fascinating-facts/"
+  },
+  {
+   "id": "and-you-think-your-pile-is-bad",
+   "t": "And you think your pile is bad",
+   "b": "About 15,000 items arrive at the Library of Congress every working day.",
+   "s": "Library of Congress",
+   "u": "https://www.loc.gov/about/fascinating-facts/"
+  },
+  {
+   "id": "night-staff",
+   "t": "Night staff",
+   "b": "Bats live in an 18th-century library in Coimbra, Portugal. They eat the insects that eat the books, and the staff cover the tables every night.",
+   "s": "Mental Floss",
+   "u": "https://www.mentalfloss.com/literature/libraries/library-facts"
+  },
+  {
+   "id": "reading-in-captivity",
+   "t": "Reading in captivity",
+   "b": "At Marsh’s Library in 18th-century Dublin, readers who wanted the rare books were locked in cages with them.",
+   "s": "Mental Floss",
+   "u": "https://www.mentalfloss.com/literature/libraries/library-facts"
+  },
+  {
+   "id": "attention-shoppers",
+   "t": "Attention, shoppers",
+   "b": "The public library in McAllen, Texas, is a converted Walmart. It covers about 123,000 square feet.",
+   "s": "Mental Floss",
+   "u": "https://www.mentalfloss.com/literature/libraries/library-facts"
+  },
+  {
+   "id": "international-waters",
+   "t": "International waters",
+   "b": "The Haskell Free Library sits right on the border, half in Vermont and half in Quebec.",
+   "s": "Mental Floss",
+   "u": "https://www.mentalfloss.com/literature/libraries/library-facts"
+  },
+  {
+   "id": "penmanship-counts",
+   "t": "Penmanship counts",
+   "b": "Librarians in the late 1800s were taught a special style of handwriting, called library hand, to keep the card catalog readable.",
+   "s": "Mental Floss",
+   "u": "https://www.mentalfloss.com/literature/libraries/library-facts"
+  },
+  {
+   "id": "leo-and-leo",
+   "t": "Leo and Leo",
+   "b": "The New York Public Library’s stone lions, Patience and Fortitude, were first called Leo Astor and Leo Lenox.",
+   "s": "Mental Floss",
+   "u": "https://www.mentalfloss.com/literature/libraries/library-facts"
+  },
+  {
+   "id": "suit-up",
+   "t": "Suit up",
+   "b": "You can borrow a necktie or a briefcase from the New York Public Library if you have a job interview.",
+   "s": "Mental Floss",
+   "u": "https://www.mentalfloss.com/literature/libraries/library-facts"
+  },
+  {
+   "id": "check-out-this-owl",
+   "t": "Check out this owl",
+   "b": "A library in Anchorage, Alaska, used to lend out stuffed animals. The taxidermy kind.",
+   "s": "Mental Floss",
+   "u": "https://www.mentalfloss.com/literature/libraries/library-facts"
+  },
+  {
+   "id": "shhh-or-don-t",
+   "t": "Shhh. Or don’t",
+   "b": "A library in Vantaa, Finland, has a soundproof karaoke room.",
+   "s": "Mental Floss",
+   "u": "https://www.mentalfloss.com/literature/libraries/library-facts"
+  },
+  {
+   "id": "living-over-the-shop",
+   "t": "Living over the shop",
+   "b": "Many of New York’s Carnegie libraries had an apartment on the top floor, so the custodian could keep the coal furnace going day and night.",
+   "s": "Mental Floss",
+   "u": "https://www.mentalfloss.com/literature/libraries/library-facts"
+  },
+  {
+   "id": "car-wash-for-books",
+   "t": "Car wash for books",
+   "b": "The Boston Public Library has a machine called the Depulvera that sends books down a little conveyor belt and dusts them off.",
+   "s": "Mental Floss",
+   "u": "https://www.mentalfloss.com/literature/libraries/library-facts"
+  },
+  {
+   "id": "borrow-a-dog",
+   "t": "Borrow a dog",
+   "b": "Yale’s law library once let students check out Monty, a therapy dog, for 30 minutes at a time.",
+   "s": "Mental Floss",
+   "u": "https://www.mentalfloss.com/literature/libraries/library-facts"
+  },
+  {
+   "id": "better-late-than-never",
+   "t": "Better late than never",
+   "b": "A book borrowed from Sidney Sussex College, Cambridge, came back in 1956. It was 288 years overdue.",
+   "s": "Fairfax County Public Library",
+   "u": "https://www.fairfaxcounty.gov/library/node/1153"
+  },
+  {
+   "id": "worth-a-second-look",
+   "t": "Worth a second look",
+   "b": "Harvard wrote off its copy of Philip Sidney’s “Arcadia” as a forgery in the 1940s. In 2023 it proved to be the real thing, from the 1500s.",
+   "s": "Mental Floss",
+   "u": "https://www.mentalfloss.com/posts/facts-we-learned-2023"
+  },
+  {
+   "id": "from-the-painting",
+   "t": "From the painting",
+   "b": "A prayer book at Cambridge turned out to be the very one lying on the table in Holbein’s portrait of Thomas Cromwell.",
+   "s": "Mental Floss",
+   "u": "https://www.mentalfloss.com/posts/facts-we-learned-2023"
+  },
+  {
+   "id": "monopoly-s-big-joke",
+   "t": "Monopoly’s big joke",
+   "b": "Lizzie Magie patented The Landlord’s Game in 1904 to show how unfair monopolies are. It became Monopoly, and everybody wanted one.",
+   "s": "The Strong National Museum of Play",
+   "u": "https://artsandculture.google.com/story/8wXRngw0ZZDFLQ"
+  },
+  {
+   "id": "house-rules",
+   "t": "House rules",
+   "b": "We know how to play the 4,600-year-old Royal Game of Ur because a Babylonian astronomer wrote out the rules in 177 B.C.",
+   "s": "British Museum",
+   "u": "https://www.britishmuseum.org/blog/top-10-historical-board-games"
+  },
+  {
+   "id": "playing-for-keeps",
+   "t": "Playing for keeps",
+   "b": "Egyptians were playing the board game senet by about 3100 B.C. Reaching the last square stood for joining the sun god forever.",
+   "s": "Smithsonian Magazine",
+   "u": "https://www.smithsonianmag.com/science-nature/best-board-games-ancient-world-180974094/"
+  },
+  {
+   "id": "high-stakes",
+   "t": "High stakes",
+   "b": "Aztec gamblers playing patolli sometimes bet their own freedom, and occasionally lost it.",
+   "s": "Smithsonian Magazine",
+   "u": "https://www.smithsonianmag.com/science-nature/best-board-games-ancient-world-180974094/"
+  },
+  {
+   "id": "her-majesty-s-upgrade",
+   "t": "Her Majesty’s upgrade",
+   "b": "The chess queen became the most powerful piece in the 1400s and 1500s, when real queens like Isabella I of Castile were running countries.",
+   "s": "Smithsonian Magazine",
+   "u": "https://www.smithsonianmag.com/science-nature/best-board-games-ancient-world-180974094/"
+  },
+  {
+   "id": "professional-players",
+   "t": "Professional players",
+   "b": "In the 1600s, Japan’s shoguns set up four official schools just for studying the game of Go.",
+   "s": "Smithsonian Magazine",
+   "u": "https://www.smithsonianmag.com/science-nature/best-board-games-ancient-world-180974094/"
+  },
+  {
+   "id": "go-back-to-start",
+   "t": "Go back to start",
+   "b": "The Game of the Goose was one of the first board games sold commercially. Land on space 58, “Death,” and you start over.",
+   "s": "Smithsonian Magazine",
+   "u": "https://www.smithsonianmag.com/science-nature/best-board-games-ancient-world-180974094/"
+  },
+  {
+   "id": "take-it-outside",
+   "t": "Take it outside",
+   "b": "A wall painting in Pompeii shows an innkeeper throwing out two men who were fighting over a board game much like backgammon.",
+   "s": "Smithsonian Magazine",
+   "u": "https://www.smithsonianmag.com/science-nature/best-board-games-ancient-world-180974094/"
+  },
+  {
+   "id": "slacking-off-1400-b-c",
+   "t": "Slacking off, 1400 B.C.",
+   "b": "Workmen building an Egyptian temple scratched a Nine Men’s Morris board into a roofing slab. The game was still being played in Shakespeare’s day.",
+   "s": "Smithsonian Magazine",
+   "u": "https://www.smithsonianmag.com/science-nature/best-board-games-ancient-world-180974094/"
+  },
+  {
+   "id": "two-against-one",
+   "t": "Two against one",
+   "b": "In the Viking game hnefatafl, a king and his guards had to fight off attackers who outnumbered them about two to one.",
+   "s": "Smithsonian Magazine",
+   "u": "https://www.smithsonianmag.com/science-nature/best-board-games-ancient-world-180974094/"
+  },
+  {
+   "id": "older-than-the-aztecs",
+   "t": "Older than the Aztecs",
+   "b": "Oxford was teaching students by 1096. The Aztecs founded their capital, Tenochtitlán, in 1325.",
+   "s": "Smithsonian Magazine",
+   "u": "https://www.smithsonianmag.com/smart-news/university-oxford-older-than-aztec-empire-other-facts-will-change-your-perspective-history-1529607/"
+  },
+  {
+   "id": "cleopatra-modern-woman",
+   "t": "Cleopatra, modern woman",
+   "b": "Cleopatra lived closer to our time than to the building of the Great Pyramid.",
+   "s": "Smithsonian Magazine",
+   "u": "https://www.smithsonianmag.com/smart-news/university-oxford-older-than-aztec-empire-other-facts-will-change-your-perspective-history-1529607/"
+  },
+  {
+   "id": "born-the-same-year",
+   "t": "Born the same year",
+   "b": "Anne Frank and Martin Luther King Jr. were both born in 1929.",
+   "s": "Smithsonian Magazine",
+   "u": "https://www.smithsonianmag.com/smart-news/university-oxford-older-than-aztec-empire-other-facts-will-change-your-perspective-history-1529607/"
+  },
+  {
+   "id": "mammoths-and-pyramids",
+   "t": "Mammoths and pyramids",
+   "b": "A few woolly mammoths were still alive when the pyramids at Giza went up.",
+   "s": "Tales of Times Forgotten",
+   "u": "https://talesoftimesforgotten.com/2019/03/19/astounding-facts-about-chronology-that-will-change-how-you-think-of-history/"
+  },
+  {
+   "id": "war-briefly",
+   "t": "War, briefly",
+   "b": "The shortest war in history was between Britain and Zanzibar in 1896. It lasted about 38 minutes.",
+   "s": "We Are Teachers",
+   "u": "https://weareteachers.com/?p=1438103"
+  },
+  {
+   "id": "aged-cheese",
+   "t": "Aged cheese",
+   "b": "What may be the world’s oldest cheese was found in Xinjiang, China, buried with people who died about 3,500 years ago.",
+   "s": "Mental Floss",
+   "u": "https://www.mentalfloss.com/facts-we-learned-2024"
+  },
+  {
+   "id": "the-first-story",
+   "t": "The first story",
+   "b": "A cave painting in Indonesia shows three human-like figures and a pig. At 51,200 years or more, it may be the oldest picture that tells a story.",
+   "s": "Mental Floss",
+   "u": "https://www.mentalfloss.com/facts-we-learned-2024"
+  },
+  {
+   "id": "new-from-mozart",
+   "t": "New from Mozart",
+   "b": "In 2024, a library in Leipzig turned up a 12-minute piece by the young Mozart that had been lost for over 250 years.",
+   "s": "Mental Floss",
+   "u": "https://www.mentalfloss.com/facts-we-learned-2024"
+  },
+  {
+   "id": "the-nine-day-hum",
+   "t": "The nine-day hum",
+   "b": "A 2023 landslide in Greenland set off a 650-foot wave that sloshed around a fjord for nine days. Seismometers picked it up around the world.",
+   "s": "Mental Floss",
+   "u": "https://www.mentalfloss.com/facts-we-learned-2024"
+  },
+  {
+   "id": "a-storm-of-storms",
+   "t": "A storm of storms",
+   "b": "When the Hunga Tonga volcano erupted in 2022, it made more than 2,600 lightning flashes a minute.",
+   "s": "Mental Floss",
+   "u": "https://www.mentalfloss.com/posts/facts-we-learned-2023"
+  },
+  {
+   "id": "extra-strong",
+   "t": "Extra strong",
+   "b": "Mixing used coffee grounds into concrete made it 30 percent stronger in an Australian lab.",
+   "s": "Mental Floss",
+   "u": "https://www.mentalfloss.com/facts-we-learned-2024"
+  },
+  {
+   "id": "know-your-onions",
+   "t": "Know your onions",
+   "b": "The biggest onion ever recorded weighed almost 20 pounds. It was shown at a flower show in Harrogate, England, in 2023.",
+   "s": "Mental Floss",
+   "u": "https://www.mentalfloss.com/posts/facts-we-learned-2023"
+  },
+  {
+   "id": "one-scoop-please",
+   "t": "One scoop, please",
+   "b": "A Japanese ice cream with gold leaf and white truffle was named the world’s most expensive in 2023. One serving costs about $6,700.",
+   "s": "Mental Floss",
+   "u": "https://www.mentalfloss.com/posts/facts-we-learned-2023"
+  }
+ ]
+}

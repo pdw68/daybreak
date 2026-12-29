@@ -150,3 +150,11 @@ input[type=range]{width:100%;accent-color:#8a6be0;height:36px;margin:0}
 .voiced.chrome #r-pills{bottom:calc(200px + var(--safe-b))}
 .voices{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}.voices button{background:var(--quiet);padding:8px 14px;border-radius:9px;min-height:44px;font-weight:550}.voices [aria-pressed=true]{background:var(--btn);color:var(--btn-ink)}
 @media(min-width:900px){#r-voice{padding-left:44px;padding-right:36px}}
+
+/* trivia */
+.hlbooks+.panel{margin-top:18px}
+#card{position:fixed;z-index:40;left:50%;top:50%;width:min(400px,calc(100vw - 40px));max-height:70vh;overflow:auto;transform:translate(-50%,-50%);padding:20px 22px 18px;background:#17153a;color:#fff;border:1px solid #47437c;border-top:5px solid #f6bd55;border-radius:16px;box-shadow:0 18px 60px #0b0a2488;animation:deal .35s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes deal{from{opacity:0;transform:translate(-50%,-38%) rotate(-3deg)}}@media(prefers-reduced-motion:reduce){#card{animation:none}}
+#card h2{margin:0 40px 10px 0;font-size:14.5px;font-weight:550;color:#c5c0ec}#card b{display:block;font-size:21px;font-weight:680;line-height:1.2}#card p{margin:9px 0 14px;font-size:17px;line-height:1.5}#card small{color:#b5b0de;font-size:13.5px}#card a{color:#f6bd55}#card button{position:absolute;right:8px;top:8px;color:#fff}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:12px}.cards+.mute{margin-top:16px}.tcard{background:var(--panel);border:1px solid var(--line);border-top:4px solid #f6bd55;border-radius:12px;padding:14px 16px}.tcard b{display:block;font-weight:650}.tcard p{margin:5px 0 9px;line-height:1.45}.tcard small{color:var(--mute);font-size:13px}.tcard a{color:inherit}
+.luck{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:30px;text-align:left}.luck span{color:var(--mute)}
