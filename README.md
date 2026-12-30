@@ -51,7 +51,7 @@ Choose **Listen** (the headphones, or the three dots on a phone). A voice reads 
 
 Cards turn up after some chapters and when you meet your daily goal, never in the middle of a page. While a voice is reading they wait until you pause. They collect in the Notebook, each with its source. For a book you're still reading, the source links stay off until you finish, because an interview can hold spoilers. Settings, Trivia sets how often cards appear or turns them off.
 
-Settings, Trivia, **Add a trivia pack** takes a small JSON file for one book, and it syncs to your other devices:
+Settings, Trivia packs, **Add packs** takes a small JSON file for one book, and it syncs to your other devices:
 
 ```json
 { "daybreak": "trivia", "v": 1, "id": "my-book", "title": "My Book", "author": "A. Writer",

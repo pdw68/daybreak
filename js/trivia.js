@@ -12,6 +12,8 @@ export const load = () => ready ??= Promise.all(['random', 'books'].map(f => fet
 const plain = t => String(t ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().split(/[:(]/)[0].replace(/^(the|a|an) /, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 const surname = a => plain(String(a ?? '').split(/,| and |&/)[0]).split(' ').at(-1)
 export const added = () => Object.values(S.packs).filter(p => !p.gone)
+export const included = () => shipped.map(p => p.title)
+export const bookFor = p => books().find(b => fits(p, b))
 const fits = (p, b) => plain(p.title) === plain(b.meta.title) && (!p.author || !b.meta.author || plain(b.meta.author).includes(surname(p.author)))
 export const packFor = b => b && (added().find(p => fits(p, b)) ?? shipped.find(p => fits(p, b)))
 const key = (p, c) => `${p ? p.id : 'random'}:${c.id}`

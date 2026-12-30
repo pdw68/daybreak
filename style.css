@@ -37,16 +37,18 @@ input[type=password],form.row input{flex:1}
 .bar{display:block;height:7px;border-radius:4px;background:var(--line);overflow:hidden}.bar b{display:block;height:100%;width:calc(var(--p)*100%);min-width:4px;background:linear-gradient(90deg,#5468c8,var(--dawn));border-radius:4px}
 
 /* home: the sky brightens as today's reading adds up */
-.sky{position:relative;height:clamp(330px,50vh,430px);overflow:hidden;background:linear-gradient(var(--top),var(--low) 88%);color:#fff;border-bottom:5px solid #2a2350;display:flex;flex-direction:column;justify-content:space-between}
+.sky{--sky:clamp(350px,50vh,540px);--head:calc(60px + var(--safe-t) + var(--mac) + var(--fade));position:relative;height:var(--sky);overflow:hidden;background:linear-gradient(var(--top),var(--low) 88%);color:#fff;border-bottom:5px solid #2a2350;display:flex;flex-direction:column;justify-content:space-between}
 .sky.bare{height:230px}.stars{position:absolute;inset:0;width:100%;height:100%;fill:#fff;stroke:none}
 .sun{position:absolute;left:50%;bottom:0;width:min(84vw,400px);aspect-ratio:1;border-radius:50%;background:radial-gradient(#fff4cf 0 45%,#ffdf8c);transform:translate(-50%,calc(104% - var(--p)*66%));opacity:calc(.35 + var(--p)*.65);transition:transform 1.4s cubic-bezier(.2,.7,.2,1)}
 .sun.up{box-shadow:0 0 90px 30px #ffe9a899}
 .top{position:relative;display:flex;justify-content:space-between;align-items:center;padding:calc(10px + var(--safe-t) + var(--mac) + var(--fade)) 10px 0 20px}.top h1{font-size:22px;text-shadow:0 1px 8px #1a164088}.top svg{filter:drop-shadow(0 1px 3px #1a164099)}
-.stand{position:relative;display:flex;align-items:flex-end;justify-content:center;gap:16px;height:min(72%,300px);padding:0 16px}
-/* widths are shares of the screen that add up, so nothing has to squeeze and crop */
-.stand{--mw:min(50vw,300px);--sw:min(24vw,170px)}.stand.three{--mw:min(calc((100vw - 68px)*.52),300px);--sw:min(calc((100vw - 68px)*.24),170px)}
-.stand button{height:100%;display:flex;align-items:flex-end;justify-content:center;flex:none}.stand .side{height:56%}
-.stand .cover{border-radius:2px 4px 0 0;box-shadow:0 0 22px #0b0a2455}.stand .cover img{width:auto;height:auto;max-height:min(36vh,300px);max-width:var(--mw)}.stand .side img{max-height:min(20vh,168px);max-width:var(--sw)}.stand .cloth{width:min(var(--mw),190px)}.stand .side .cloth{width:min(var(--sw),108px)}
+.hills{position:absolute;inset:auto 0 -1px;width:100%;height:34%;stroke:none}.hills path{fill:var(--far)}.hills path+path{fill:var(--near)}
+/* the covers: a strip that snaps, one book to a stop. app.js sizes them as they pass */
+#reel{--w:min(52vw,280px,34vh);position:absolute;inset:var(--head) 0 0;display:flex;align-items:flex-end;overflow-x:auto;overflow-y:hidden;padding:0 calc(50% - var(--w)/2);scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}#reel::-webkit-scrollbar{display:none}
+#reel button{flex:0 0 var(--w);height:100%;display:flex;align-items:flex-end;justify-content:center;scroll-snap-align:center;scroll-snap-stop:always;transform-origin:50% 100%;position:relative}
+#reel button:focus-visible{outline:0}#reel button:focus-visible .cover{outline:3px solid #fff;outline-offset:2px}
+#reel .cover{border-radius:3px 5px 0 0;box-shadow:0 0 26px #0b0a2466}#reel .cover img{width:auto;height:auto;max-width:calc(var(--w)*.94);max-height:calc(var(--sky) - var(--head) - 13px)}#reel .cloth{width:calc(var(--w)*.94)}
+.pips{display:flex;justify-content:center;gap:7px;margin:-6px 0 8px}.pips i{width:7px;height:7px;border-radius:50%;background:var(--line);transition:width .2s}.pips .on{width:20px;border-radius:4px;background:#f0a04b}
 .now{padding:18px 0 6px;max-width:560px}@media(min-width:620px){#main>.now{margin-left:auto;margin-right:auto}}
 .goal{font-size:16px;color:var(--mute)}.goal b{color:var(--ink);font-weight:650}.now .goal{margin-bottom:18px}.now h2{font-size:27px;text-wrap:balance}.by{color:var(--mute);margin:3px 0 14px}
 .ends{display:flex;justify-content:space-between;gap:12px;color:var(--mute);font-size:14.5px;margin:7px 0 16px}
@@ -158,3 +160,11 @@ input[type=range]{width:100%;accent-color:#8a6be0;height:36px;margin:0}
 #card h2{margin:0 40px 10px 0;font-size:14.5px;font-weight:550;color:#c5c0ec}#card b{display:block;font-size:21px;font-weight:680;line-height:1.2}#card p{margin:9px 0 14px;font-size:17px;line-height:1.5}#card small{color:#b5b0de;font-size:13.5px}#card a{color:#f6bd55}#card button{position:absolute;right:8px;top:8px;color:#fff}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:12px}.cards+.mute{margin-top:16px}.tcard{background:var(--panel);border:1px solid var(--line);border-top:4px solid #f6bd55;border-radius:12px;padding:14px 16px}.tcard b{display:block;font-weight:650}.tcard p{margin:5px 0 9px;line-height:1.45}.tcard small{color:var(--mute);font-size:13px}.tcard a{color:inherit}
 .luck{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:30px;text-align:left}.luck span{color:var(--mute)}
+
+/* home: seven sunrises */
+.dawns{max-width:560px!important;margin-top:12px!important;padding:14px 18px}@media(min-width:620px){#main>.dawns{margin-left:auto!important;margin-right:auto!important}}
+.dawns .goal{display:block;width:100%;min-height:30px}.suns{display:flex;gap:8px;width:100%;margin:12px 0 4px}.suns span{flex:1;min-width:0;text-align:center}.suns i{display:block;position:relative;height:40px;clip-path:inset(-14px -14px 0);border-bottom:2px solid var(--line)}
+.suns b{position:absolute;left:50%;top:100%;width:30px;height:30px;margin-left:-15px;border-radius:50%;background:var(--c);transform:translateY(calc(var(--p)*-34px))}.suns .full{border-color:#f0a04b}.suns .full b{box-shadow:0 0 14px 2px #ffd98a88}
+.suns small{font-size:12.5px;margin-top:5px;white-space:nowrap}.suns .today small{color:var(--ink);font-weight:650}.dawns .ends{margin:8px 0 0}
+.setting+.mute{margin-top:12px}.mute+.row{margin-top:14px}.gap{margin-top:16px}
+.packs{margin-top:14px}.packs li{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:11px 0;border-bottom:1px solid var(--line)}.packs b{font-weight:600;line-height:1.3;display:block}

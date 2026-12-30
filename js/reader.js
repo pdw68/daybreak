@@ -100,7 +100,7 @@ export async function open(id) {
 
 export async function close() {
   if (!R) return
-  voice.stop(true); menu(false); trivia.leave()
+  voice.stop(true); menu(false); trivia.leave(); clearTimeout(frames)
   settle(0)
   const r = R; R = null; sleepy(); showBack()
   try { r.view.close() } catch {}
@@ -294,6 +294,7 @@ function moved(d) {
     b.pos = { cfi: d.cfi, pct: +p.toFixed(5), at: now() }
     save()
     if (trivia.showing()) trivia.hide()
+    if (R.found && !jump && now() - R.found > 800) unframe()   // the page settling after the jump isn't a page turn
     if (!jump) { milestone(old.pct, p); chapterEnd(old.from, from) }
   }
   show()
@@ -501,10 +502,18 @@ async function starts(flat) {
 }
 
 // ---- search
+// Found words are framed on the page. The frames go when you're back to reading: after a moment if you followed one
+// (long enough to spot it) or on the next page turn, and at once if you didn't.
+let frames
+function unframe(wait = 0) {
+  clearTimeout(frames); const v = R?.view
+  if (wait) frames = setTimeout(unframe, wait); else if (v) { v.clearSearch(); R.found = 0 }
+}
 function search() {
-  let run = 0
+  let run = 0, hit = false
+  clearTimeout(frames)
   sheet(`<div class="stick"><form data-submit="find" class="row"><input id="find" type="search" placeholder="Search this book" aria-label="Search this book" enterkeyhint="search"><button class="btn">Search</button></form></div><p id="found" class="mute" role="status"></p><ul class="list" id="hits"></ul>`, {
-    hit: b => { closeSheet(); go(b.dataset.v) },
+    hit: async b => { hit = true; closeSheet(); await go(b.dataset.v); if (!R) return; R.found = now(); unframe(2500) },
     find: async () => {
       const q = $('#find').value.trim(), me = ++run; if (!q) return
       $('#hits').innerHTML = ''; $('#found').textContent = 'Searching…'; let n = 0
@@ -516,6 +525,7 @@ function search() {
     },
   }, { wide: true })
   $('#find').focus()
+  document.querySelector('#sheet').addEventListener('close', () => { run++; if (!hit) unframe() }, { once: true })
 }
 
 // ---- type and theme

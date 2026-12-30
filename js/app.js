@@ -33,34 +33,62 @@ function goalLine() {
   if (m) return `<b>${m} of ${g} minutes today.</b> ${g - m} to go. ${n > 1 ? `Keeps your ${n}-day run alive.` : ''}`
   return n > 1 ? `<b>${g} minutes</b> keeps your ${n}-day run going.` : `<b>${g} minutes</b> brings the sun up.`
 }
+const blend = (c, t) => mix(c.match(/\d+/g).map(Number), [38, 31, 74], t)
+// Only what's being read, one book at a time. Swipe the covers like pages.
+let shown = []
 function home() {
-  const now_ = reading(), b = now_.find(x => x.id === hero) ?? now_[0], p = Math.min(1, daySecs(dayKey()) / goalSecs()), [top, low] = sky(p)
+  const now_ = reading(), p = Math.min(1, daySecs(dayKey()) / goalSecs()), [top, low] = sky(p); shown = now_.map(b => b.id)
+  if (!shown.includes(hero)) hero = shown[0] ?? null
   document.querySelector('meta[name=theme-color]').content = '#' + top.match(/\d+/g).map(x => (+x).toString(16).padStart(2, '0')).join('')
-  const others = now_.filter(x => x !== b).slice(0, 4), up = queue()
-  const stage = `<section class="sky ${b ? '' : 'bare'}" style="--top:${top};--low:${low};--p:${p}">
+  const next = queue()[0]
+  return `<section class="sky ${hero ? '' : 'bare'}" style="--top:${top};--low:${low};--far:${blend(low, .5)};--near:${blend(low, .78)};--p:${p}">
     <svg class="stars" aria-hidden="true" style="opacity:${Math.max(0, 1 - p * 1.5).toFixed(2)}">${stars}</svg>
     <div class="sun ${p >= 1 ? 'up' : ''}" aria-hidden="true"></div>
+    <svg class="hills" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 62C40 40 70 34 112 50S190 74 236 46 330 22 400 52V100H0Z"/><path d="M0 84C52 62 92 88 150 80S262 56 312 72 372 86 400 76V100H0Z"/></svg>
     <div class="top"><h1>Daybreak Reader</h1><span><button class="ic" data-act="add" aria-label="Add books">${ic('plus')}</button><button class="ic" data-act="settings" aria-label="Settings">${ic('gear')}</button></span></div>
-    <div class="stand ${others.length > 1 ? 'three' : ''}">${b ? `${others[1] ? `<button class="side" data-act="hero" data-id="${others[1].id}" aria-label="Switch to ${esc(others[1].meta.title)}">${cover(others[1])}</button>` : ''}
-      <button class="main" data-act="open" data-id="${b.id}" aria-label="Open ${esc(b.meta.title)}">${cover(b)}</button>
-      ${others[0] ? `<button class="side" data-act="hero" data-id="${others[0].id}" aria-label="Switch to ${esc(others[0].meta.title)}">${cover(others[0])}</button>` : ''}` : ''}</div>
-  </section>`
-  let mid
-  if (b) {
-    const left = minsLeft(b), pace = dailyPace()
-    const when = pace >= 5 && left > 30 ? addDays(new Date(), Math.ceil(left / pace)) : null
-    mid = `<section class="now"><p class="goal"><button data-act="goals">${goalLine()}</button></p>
-      <h2>${esc(b.meta.title)}</h2><p class="by">${esc(b.meta.author)}</p>${bar(b)}
-      <p class="ends"><span>${pctText(b)}</span><span>${fmtMins(left)} left${when ? `, done around ${when - new Date() < 6 * 864e5 ? when.toLocaleDateString(undefined, { weekday: 'long' }) : fmtDate(dayKey(when))}` : ''}</span></p>
-      <div class="row"><button class="btn big" data-act="open" data-id="${b.id}">Continue reading</button><button class="btn quiet" data-act="book" data-id="${b.id}">Details</button></div></section>`
-  } else mid = `<section class="now"><p class="goal"><button data-act="goals">${goalLine()}</button></p>${books().length
-      ? `<h2>What’s next?</h2><p class="by">Pick a book from your library and it will stand here while you read it.</p><div class="row"><button class="btn big" data-act="tab" data-id="library">Open library</button></div>`
-      : `<h2>Add your first books</h2><p class="by">Choose EPUB files from iCloud Drive or anywhere else on this device. You can select several at once.</p><div class="row"><button class="btn big" data-act="add">Add books</button></div>`}</section>`
-  const recent = books().filter(x => status(x) === 'unread' && x.queue?.n == null).sort((a, z) => z.added.v - a.added.v).slice(0, 12)
-  return stage + mid
-    + (up.length ? `<section class="shelf"><h3>Up next</h3><ol class="strip">${up.map((x, i) => `<li><button data-act="book" data-id="${x.id}"><span class="slot">${cover(x)}</span><span class="t"><b class="n">${i + 1}</b> ${esc(x.meta.title)}</span><small>${fmtMins(minsLeft(x))}</small></button></li>`).join('')}</ol></section>` : '')
-    + (recent.length ? `<section class="shelf"><div class="head"><h3>Recently added</h3><button data-act="see-all">See all</button></div><ul class="strip">${recent.map(x => `<li><button data-act="book" data-id="${x.id}"><span class="slot">${cover(x)}</span><span class="t">${esc(x.meta.title)}</span><small>${esc(x.meta.author)}</small></button></li>`).join('')}</ul></section>` : '')
+    ${hero ? `<div id="reel" role="group" aria-label="Books you’re reading">${now_.map(b => `<button data-act="reel" data-id="${b.id}" aria-label="${esc(b.meta.title)}">${cover(b)}</button>`).join('')}</div>` : ''}
+  </section>` + (hero ? `<section class="now" id="hero">${heroInfo()}</section>`
+    : `<section class="now">${!books().length ? `<h2>Add your first books</h2><p class="by">Choose EPUB files from iCloud Drive or anywhere else on this device. You can select several at once.</p><div class="row"><button class="btn big" data-act="add">Add books</button></div>`
+      : `<h2>What’s next?</h2><p class="by">${next ? `${esc(next.meta.title)} is first in your Up next list.` : 'Pick a book from your library and it will stand here while you read it.'}</p><div class="row">${next ? `<button class="btn big" data-act="book" data-id="${next.id}">See ${esc(next.meta.title)}</button><button class="btn quiet" data-act="tab" data-id="library">Library</button>` : `<button class="btn big" data-act="tab" data-id="library">Open library</button>`}</div>`}</section>`) + (books().length ? weekPanel() : '')
 }
+function heroInfo() {
+  const b = book(hero), left = minsLeft(b), pace = dailyPace(), when = pace >= 5 && left > 30 ? addDays(new Date(), Math.ceil(left / pace)) : null
+  return `${shown.length > 1 ? `<p class="pips" aria-hidden="true">${shown.map(id => `<i class="${id === hero ? 'on' : ''}"></i>`).join('')}</p>` : ''}<h2>${esc(b.meta.title)}</h2><p class="by">${esc(b.meta.author)}</p>${bar(b)}
+    <p class="ends"><span>${pctText(b)}</span><span>${fmtMins(left)} left${when ? `, done around ${when - new Date() < 6 * 864e5 ? when.toLocaleDateString(undefined, { weekday: 'long' }) : fmtDate(dayKey(when))}` : ''}</span></p>
+    <div class="row"><button class="btn big" data-act="open" data-id="${b.id}">Continue reading</button><button class="btn quiet" data-act="book" data-id="${b.id}">Details</button></div>`
+}
+// the last seven days as seven sunrises
+function weekPanel() {
+  const days = Array.from({ length: 7 }, (_, i) => addDays(new Date(), i - 6)), m = days.map(d => daySecs(dayKey(d)) / 60), y = new Date().getFullYear()
+  return `<section class="panel dawns"><button class="goal" data-act="goals">${goalLine()}</button><button class="suns" data-act="tab" data-id="stats" aria-label="See your reading. ${days.map((d, i) => `${d.toLocaleDateString(undefined, { weekday: 'long' })} ${Math.round(m[i])} minutes`).join(', ')}">${days.map((d, i) => { const p = Math.min(1, m[i] / S.goals.daily)
+    return `<span class="${i === 6 ? 'today' : ''}"><i class="${p >= 1 ? 'full' : ''}">${m[i] >= 1 ? `<b style="--p:${Math.max(.12, p)};--c:${dawn(p)}"></b>` : ''}</i><small>${i === 6 ? 'Today' : d.toLocaleDateString(undefined, { weekday: 'short' })}</small></span>` }).join('')}</button>
+    <p class="ends"><span>${fmtMins(m.reduce((a, x) => a + x, 0)).replace('under a minute', '0 min')} this week</span><span>${finishedIn(y).length} of ${S.goals.yearly} books in ${y}</span></p></section>`
+}
+// The browser does the swiping. This sizes each cover by its distance from the middle and shows the details of the one that's there.
+let touching = false, rolled = 0
+const rolling = () => tab === 'home' && (touching || Date.now() - rolled < 250)
+const spot = (r, i) => { const c = r.children[i]; return c.offsetLeft + c.offsetWidth / 2 - r.clientWidth / 2 }
+function roll(i, how = 'smooth') { const r = $('#reel'); if (r?.children[i]) r.scrollTo({ left: spot(r, i), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : how }) }
+function pose(r) {
+  let best = 0, near = 9
+  for (const [i, c] of [...r.children].entries()) {
+    const d = (spot(r, i) - r.scrollLeft) / c.offsetWidth, a = Math.min(1, Math.abs(d))
+    if (Math.abs(d) < near) { near = Math.abs(d); best = i }
+    c.style.transform = `translateX(${(-Math.sign(d) * a * 13).toFixed(1)}%) scale(${(1 - a * .36).toFixed(3)})`; c.style.filter = a > .02 ? `brightness(${(1 - a * .28).toFixed(2)})` : ''; c.style.zIndex = a < .5 ? 2 : 1
+  }
+  return best
+}
+function stand() {
+  const r = $('#reel'); if (!r) return
+  roll(shown.indexOf(hero), 'instant'); pose(r)
+  r.onscroll = () => { rolled = Date.now(); const id = shown[pose(r)]; if (id !== hero) { hero = id; $('#hero').innerHTML = heroInfo() } }
+  r.ontouchstart = () => { touching = true }; r.ontouchend = r.ontouchcancel = () => { touching = false }   // braces matter: returning false would cancel the tap
+}
+addEventListener('resize', () => { if (tab === 'home' && !reader.isOpen()) stand() })
+addEventListener('keydown', e => {
+  const way = { ArrowLeft: -1, ArrowRight: 1 }[e.key]
+  if (way && tab === 'home' && !reader.isOpen() && !$('#sheet').open && !e.metaKey && !e.altKey && !e.ctrlKey) { e.preventDefault(); roll(shown.indexOf(hero) + way) }
+})
 
 // ---------------------------------------------------------------- library
 const sortKey = t => t.toLowerCase().replace(/^(the|a|an) /, '')
@@ -72,7 +100,7 @@ const SORTS = {
   author: ['Author', (a, b) => last(a.meta.author).localeCompare(last(b.meta.author)) || (a.meta.num ?? 0) - (b.meta.num ?? 0)],
   short: ['Shortest first', (a, b) => a.meta.story - b.meta.story],
 }
-const FILTERS = [['all', 'All'], ['unread', 'Unread'], ['reading', 'Reading'], ['finished', 'Finished'], ['series', 'Series']]
+const FILTERS = [['all', 'All'], ['next', 'Up next'], ['unread', 'Unread'], ['reading', 'Reading'], ['finished', 'Finished'], ['series', 'Series']]
 const tile = b => `<li><button data-act="book" data-id="${b.id}"><span class="slot">${cover(b, here.has(b.id) ? '' : 'away')}</span>${here.has(b.id) ? '' : `<span class="cloud" title="Not on this device">${ic('cloud')}</span>`}
   ${status(b) === 'reading' ? bar(b) : ''}<span class="t">${esc(b.meta.title)}</span><small>${esc(b.meta.author)}</small><small class="st">${status(b) === 'finished' ? `Finished ${fmtDate(b.status.finished, { month: 'short', year: 'numeric' })}` : status(b) === 'reading' ? `${pctText(b)}, ${fmtMins(minsLeft(b))} left` : fmtMins(minsLeft(b))}</small></button></li>`
 const line = b => `<li><button data-act="book" data-id="${b.id}">${cover(b, here.has(b.id) ? '' : 'away')}<span class="mid"><span class="t">${esc(b.meta.title)}</span><small>${esc(b.meta.author)}</small>${status(b) === 'reading' ? bar(b) : ''}</span>
@@ -86,9 +114,9 @@ function shelf() {
     return names.length ? names.map(n => `<h3 class="ser">${esc(n)} <span>${g[n].filter(b => status(b) === 'finished').length} of ${g[n].length} read</span></h3>${rack(g[n].sort((a, b) => (a.meta.num ?? 99) - (b.meta.num ?? 99)))}`).join('')
       : '<p class="empty">No series yet. Calibre’s series details are picked up automatically, or you can type one in under a book’s Edit details.</p>'
   }
-  if (f !== 'all') l = l.filter(b => status(b) === f)
-  l.sort(SORTS[prefs.sort][1])
-  return l.length ? rack(l) : `<p class="empty">${q ? `Nothing matches “${esc(query)}”.` : books().length ? 'No books here right now.' : 'Your library is empty. Add some EPUBs to start.'}</p>`
+  if (f === 'next') l = queue().filter(b => l.includes(b))
+  else { if (f !== 'all') l = l.filter(b => status(b) === f); l.sort(SORTS[prefs.sort][1]) }
+  return l.length ? rack(l) : `<p class="empty">${q ? `Nothing matches “${esc(query)}”.` : f === 'next' ? 'Nothing lined up. Open an unread book and choose Add to Up next.' : books().length ? 'No books here right now.' : 'Your library is empty. Add some EPUBs to start.'}</p>`
 }
 const library = () => `<header class="page"><h1>Library</h1><button class="btn" data-act="add">Add books</button></header>
   <div class="tools"><input id="q" type="search" placeholder="Search" aria-label="Search library" value="${esc(query)}">
@@ -159,8 +187,9 @@ function render() {
   document.body.dataset.tab = tab
   if (tab !== 'home') document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).backgroundColor
   main.innerHTML = { home, library, stats, marks: notebook }[tab]() + (busy ? `<p id="busy" role="status">${esc(busy)}</p>` : '')
+  if (tab === 'home') stand()
 }
-let rt; const soon = () => { clearTimeout(rt); rt = setTimeout(() => { if (document.activeElement?.id !== 'q') render() }, 60) }
+let rt; const soon = () => { clearTimeout(rt); rt = setTimeout(() => { if (rolling()) soon(); else if (document.activeElement?.id !== 'q') render() }, 60) }   // a redraw mid-swipe would drop the book
 const go = t => { tab = t; markBook = ''; render(); scrollTo(0, 0) }
 
 async function addFiles(files, restoring) {
@@ -298,7 +327,7 @@ async function settings() {
       <p class="mute">A secret gist isn’t listed anywhere, but anyone who has its link can read it. That includes book titles, highlights and your notes.</p>`
   sheet(`<h2>Settings</h2><h3>Sync</h3>${syncUI}
     <h3>Reading</h3><div class="row"><button class="btn quiet" data-do="look">Appearance</button><button class="btn quiet" data-do="voice">Voice</button><button class="btn quiet" data-do="goals">Goals</button></div>
-    <h3>Trivia</h3><label class="setting"><span>Show cards</span><select data-change="often">${Object.entries(trivia.OFTEN).map(([k, v]) => `<option value="${k}" ${prefs.trivia === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label><p class="mute">Cards appear after some chapters and when you meet your daily goal, and collect in your Notebook.</p>${trivia.added().map(p => `<div class="setting"><span>${esc(p.title)}, ${plural(p.cards.length, 'card')}</span><button class="btn quiet" data-do="unpack" data-id="${esc(p.id)}">Remove</button></div>`).join('')}<div class="row" style="margin-top:14px"><button class="btn quiet" data-do="pack">Add a trivia pack</button></div><input id="pack" type="file" accept=".json,application/json" data-change="pack" hidden>
+    <h3>Trivia</h3><label class="setting"><span>Show cards</span><select data-change="often">${Object.entries(trivia.OFTEN).map(([k, v]) => `<option value="${k}" ${prefs.trivia === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label><p class="mute">Cards appear after some chapters and when you meet your daily goal, and collect in your Notebook.</p><div class="row"><button class="btn quiet" data-do="packs">Trivia packs${trivia.added().length ? ` (${trivia.added().length})` : ''}</button></div>
     <h3>Backup</h3><p>A full backup is one ZIP with your books, places, highlights, stats and settings. Without books, it’s a much smaller file.</p><div class="row">${here.size ? `<button class="btn quiet" data-do="saveAll">Back up with books (${size(bytes)})</button>` : ''}<button class="btn quiet" data-do="save">Back up without books</button><button class="btn quiet" data-do="load">Restore a backup</button></div>${away ? `<p class="mute">${plural(away, 'book')} in your library ${away === 1 ? 'isn’t' : 'aren’t'} on this device, so the full backup can’t include ${away === 1 ? 'its file' : 'their files'}.</p>` : ''}<input id="restore" type="file" accept=".json,.zip,application/json,application/zip" data-change="restore" hidden>
     <h3>Storage</h3><p class="mute">${plural(here.size, 'book')} on this device${est?.usage ? `, using ${(est.usage / 1048576).toFixed(0)} MB` : ''}.</p>
     <h3>Version</h3><p id="ver">Daybreak ${APP.version}, ${fmtDate(APP.date, { month: 'long', day: 'numeric', year: 'numeric' })}</p><div class="row" id="verb"><button class="btn quiet" data-do="check">Check for updates</button></div>`, {
@@ -306,11 +335,29 @@ async function settings() {
     connect: async f => { const b = f.querySelector('button'); b.disabled = true; b.textContent = 'Connecting…'; try { await cloud.connect(new FormData(f).get('token')); toast('Sync is on'); render() } finally { settings() } },
     now: async () => { await cloud.sync(); render(); settings() }, off: () => { cloud.disconnect(); settings() },
     often: i => { prefs.trivia = i.value; savePrefs(); render() },
-    pack: async i => { if (!i.files) return $('#pack').click(); if (!i.files[0]) return; const { pack, book: b } = await trivia.addPack(i.files[0]); render(); await settings(); toast(b ? `Added ${plural(pack.cards.length, 'card')} for ${b.meta.title}` : `Added. The cards will appear once ${pack.title} is in your library.`) },
-    unpack: b => { trivia.dropPack(b.dataset.id); render(); settings() },
+    packs,
     look: () => reader.appearance(), voice: () => voiceSheet(), goals, save: () => saveFile(`daybreak-backup-${dayKey()}.json`, backupJSON(), 'application/json'), saveAll: fullBackup,
     load: () => $('#restore').click(),
     restore: i => restore(i.files[0]),
+  })
+}
+async function packs() {
+  await trivia.load()
+  const row = p => { const b = trivia.bookFor(p); return `<li><span><b>${esc(p.title)}</b><small>${plural(p.cards.length, 'card')}${b ? `, ${trivia.cardsOf(b).length} collected` : '. This book isn’t in your library yet.'}</small></span><button class="btn quiet" data-do="unpack" data-id="${esc(p.id)}" aria-label="Remove the pack for ${esc(p.title)}">Remove</button></li>` }
+  const l = trivia.added().sort((a, b) => sortKey(a.title).localeCompare(sortKey(b.title)))
+  sheet(`<h2>Trivia packs</h2><div class="row"><button class="btn" data-do="pack">Add packs</button><button class="btn quiet" data-do="back">Back to Settings</button></div><input id="pack" type="file" accept=".json,application/json" data-change="pack" multiple hidden>
+    ${l.length ? `<ul class="packs">${l.map(row).join('')}</ul>` : '<p class="mute gap">Nothing added yet. A pack is a small file with cards for one book.</p>'}<p class="mute gap">Built in: ${esc(trivia.included().join(', '))}.</p>`, {
+    back: () => settings(),
+    pack: async i => {
+      if (!i.files) return $('#pack').click()
+      const ok = [], bad = []
+      for (const f of i.files) try { ok.push(await trivia.addPack(f)) } catch (e) { bad.push(`${f.name}: ${e.message}`) }
+      if (ok.length) { render(); await packs() }
+      const [o] = ok
+      if (bad.length) toast(bad[0]); else if (ok.length > 1) toast(`Added ${ok.length} packs`)
+      else if (o) toast(o.book ? `Added ${plural(o.pack.cards.length, 'card')} for ${o.book.meta.title}` : `Added. The cards will appear once ${o.pack.title} is in your library.`)
+    },
+    unpack: b => { trivia.dropPack(b.dataset.id); render(); packs() },
   })
 }
 function exportMarks(only) {
@@ -327,8 +374,8 @@ function exportMarks(only) {
 
 document.addEventListener('open-notebook', e => { tab = 'marks'; markBook = e.detail; render(); scrollTo(0, 0) })
 const ACTS = {
-  tab: go, hero: id => { hero = id; render() }, open: openBook, book: details, add: pick, settings, goals, 'export-marks': exportMarks,
-  'see-all': () => { prefs.filter = 'unread'; prefs.sort = 'added'; savePrefs(); query = ''; go('library') }, view: () => { prefs.view = prefs.view === 'list' ? 'grid' : 'list'; savePrefs(); render() },
+  tab: go, reel: id => { const i = shown.indexOf(id); if (id === hero) openBook(id); else roll(i) }, open: openBook, book: details, add: pick, settings, goals, 'export-marks': exportMarks,
+  view: () => { prefs.view = prefs.view === 'list' ? 'grid' : 'list'; savePrefs(); render() },
   filter: id => { prefs.filter = id; savePrefs(); render() },
   note: id => openNote(id), 'hl-book': id => { markBook = id; render(); scrollTo(0, 0) }, 'edit-mark': id => reader.editMark(S.marks[id]), 'rm-mark': id => reader.removeMark(S.marks[id]),
   goto: async id => { const m = S.marks[id]; if (!here.has(m.book)) return details(m.book); await openBook(m.book); reader.jump(m.cfi) },
