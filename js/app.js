@@ -1,5 +1,5 @@
 import { APP, S, load, save, persist, mergeIn, onChange, idb, book, books, reading, queue, status, pct, setStatus, setQueue, moveQueue, finishedIn, lastOpened, marks, dropMark, putMark, journal,
-  dayKey, addDays, daySecs, goalSecs, sum, wpm, minsLeft, streak, dailyPace, esc, fmtMins, fmtDate, plural, dawn, prefs, savePrefs, syncCfg, now } from './store.js'
+  dayKey, addDays, daySecs, goalSecs, sum, wpm, minsLeft, streak, dailyPace, esc, fmtMins, fmtDate, plural, dawn, prefs, savePrefs, looks, saveLooks, syncCfg, now } from './store.js'
 import { addFile, removeFile, removeBook, cover, loadCovers, loadHere, here } from './books.js'
 import { backupJSON, backupZip, openBackup } from './backup.js'
 import * as reader from './reader.js'
@@ -309,7 +309,7 @@ async function restore(file) {
   const { state, books: list } = await openBackup(file), fresh = !here.size
   closeSheet()
   // Type and theme choices belong to a device, so only a brand new one takes them from the backup.
-  if (fresh && state.prefs) { Object.assign(prefs, state.prefs, { heard: false }); savePrefs() }
+  if (fresh && state.prefs) { Object.assign(prefs, state.prefs, { heard: false }); savePrefs(); Object.assign(looks, state.looks ?? {}); saveLooks() }
   mergeIn(state); save(); render()
   const missing = list.filter(x => !x.id || !here.has(x.id))
   if (missing.length) await addFiles(missing, true)

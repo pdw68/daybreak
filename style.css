@@ -161,6 +161,7 @@ input[type=range]{width:100%;accent-color:#8a6be0;height:36px;margin:0}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:12px}.cards+.mute{margin-top:16px}.tcard{background:var(--panel);border:1px solid var(--line);border-top:4px solid #f6bd55;border-radius:12px;padding:14px 16px}.tcard b{display:block;font-weight:650}.tcard p{margin:5px 0 9px;line-height:1.45}.tcard small{color:var(--mute);font-size:13px}.tcard a{color:inherit}
 .luck{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:30px;text-align:left}.luck span{color:var(--mute)}
 
+#own .row{margin:12px 0 6px}
 /* home: seven sunrises */
 .dawns{max-width:560px!important;margin-top:12px!important;padding:14px 18px}@media(min-width:620px){#main>.dawns{margin-left:auto!important;margin-right:auto!important}}
 .dawns .goal{display:block;width:100%;min-height:30px}.suns{display:flex;gap:8px;width:100%;margin:12px 0 4px}.suns span{flex:1;min-width:0;text-align:center}.suns i{display:block;position:relative;height:40px;clip-path:inset(-14px -14px 0);border-bottom:2px solid var(--line)}

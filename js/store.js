@@ -40,6 +40,11 @@ export const prefs = Object.assign({
   voice: 'af_heart', rate: 1, heard: false, trivia: 'some',
 }, ls.get('daybreak:prefs', {}))
 if ('justify' in prefs) { prefs.align = prefs.justify ? 'justify' : 'left'; delete prefs.justify }   // from 1.0
+// How the text looks can differ from book to book: {book id: {font, size, …}}. A book without an entry uses prefs.
+// Like prefs this stays on the device, since a phone and a Mac want different sizes.
+export const LOOK = ['font', 'size', 'leading', 'margin', 'align', 'hyphens']
+export const looks = ls.get('daybreak:looks', {})
+export const saveLooks = () => ls.set('daybreak:looks', looks)
 export const savePrefs = () => ls.set('daybreak:prefs', prefs)
 export const syncCfg = Object.assign({ token: '', gist: '', last: 0, err: '' }, ls.get('daybreak:sync', {}))
 export const saveSyncCfg = () => ls.set('daybreak:sync', syncCfg)

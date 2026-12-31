@@ -1,6 +1,6 @@
 import '../vendor/foliate/view.js'
 import { Overlayer } from '../vendor/foliate/overlayer.js'
-import { S, idb, book, now, save, persist, prefs, savePrefs, marks, putMark, dropMark, credit, wpm, status, setStatus, pct as bookPct, esc, fmtMins, plural, dawn, queue, streak, lastOpened } from './store.js'
+import { S, idb, book, now, save, persist, prefs, savePrefs, LOOK, looks, saveLooks, marks, putMark, dropMark, credit, wpm, status, setStatus, pct as bookPct, esc, fmtMins, plural, dawn, queue, streak, lastOpened } from './store.js'
 import { words } from './books.js'
 import { confetti } from './confetti.js'
 import { sheet, toast, closeSheet } from './ui.js'
@@ -30,14 +30,33 @@ export const whenClosed = f => onClose = f
 export const isOpen = () => !!R
 export const theme = () => prefs.theme === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? prefs.dark : prefs.light) : prefs.theme
 
+const look = k => (R && looks[R.id]?.[k]) ?? prefs[k]
+
+// Books disagree about size: one asks for its text at 120% of what the reader chose, another at 92%.
+// Find the size most of the words in the longest chapter are set in, so css() can cancel it out. Done once per book.
+async function measure(view, local) {
+  const n = local.words, i = n.indexOf(Math.max(...n)), f = document.createElement('iframe')
+  f.setAttribute('sandbox', 'allow-same-origin'); f.setAttribute('aria-hidden', 'true'); f.style.cssText = 'position:fixed;left:-9999px;top:0;width:600px;height:600px;visibility:hidden'
+  try {
+    const src = await view.book.sections[i].load()
+    await new Promise((ok, no) => { f.onload = ok; setTimeout(no, 4000, Error('too slow')); f.src = src; document.body.append(f) })
+    const doc = f.contentDocument, win = f.contentWindow, tally = new Map()
+    doc.body.style.setProperty('font-size', '1rem', 'important')
+    const walk = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT)
+    for (let t; t = walk.nextNode();) { const c = t.data.trim().length; if (!c) continue; const px = parseFloat(win.getComputedStyle(t.parentElement).fontSize); tally.set(px, (tally.get(px) ?? 0) + c) }
+    const [px] = [...tally].reduce((a, b) => b[1] > a[1] ? b : a), em = px / parseFloat(win.getComputedStyle(doc.documentElement).fontSize)
+    return em > .4 && em < 2.5 ? em : 1
+  } catch (e) { console.warn('text size:', e); return null } finally { f.remove() }
+}
+
 function css() {
-  const [, bg, fg] = THEMES[theme()], fam = FONTS[prefs.font][1], dark = parseInt(bg.slice(1, 3), 16) < 128
-  return [`${FACES} html{font-size:${prefs.size}px}`, `
+  const [, bg, fg] = THEMES[theme()], fam = FONTS[look('font')][1], dark = parseInt(bg.slice(1, 3), 16) < 128
+  return [`${FACES} html{font-size:${+(look('size') / (R?.local.em ?? 1)).toFixed(3)}px}`, `
     html{color-scheme:${dark ? 'dark' : 'light'};background:none!important;color:${fg}!important;}
     body{background:none!important;color:${fg}!important;font-size:1rem!important;-webkit-text-size-adjust:none;text-size-adjust:none}
     ${fam ? `body,body :not(pre,code,kbd,samp,pre *,svg *){font-family:${fam}!important}` : ''}
-    p,li,blockquote,dd,div{line-height:${prefs.leading}!important}
-    [data-flow]{${prefs.align === 'book' ? '' : `text-align:${prefs.align === 'left' ? 'start' : 'justify'}!important;`}-webkit-hyphens:${prefs.hyphens ? 'auto' : 'manual'}!important;hyphens:${prefs.hyphens ? 'auto' : 'manual'}!important}
+    p,li,blockquote,dd,div{line-height:${look('leading')}!important}
+    [data-flow]{${look('align') === 'book' ? '' : `text-align:${look('align') === 'left' ? 'start' : 'justify'}!important;`}-webkit-hyphens:${look('hyphens') ? 'auto' : 'manual'}!important;hyphens:${look('hyphens') ? 'auto' : 'manual'}!important}
     p,li,blockquote,dd{hanging-punctuation:allow-end last;widows:2;orphans:2}
     ${dark ? `body *:not(img,svg,svg *){color:inherit!important;background-color:transparent!important;border-color:currentColor}` : ''}
     a:any-link{color:${dark ? '#b9a5f0' : '#6b46b8'}!important;text-decoration-thickness:1px}
@@ -59,7 +78,7 @@ export function paint() {
   if (R) R.pages = {}
   const r = R?.view.renderer; if (!r) return
   r.setAttribute('margin', '34px')
-  r.setAttribute('gap', prefs.margin + '%')
+  r.setAttribute('gap', look('margin') + '%')
   r.setAttribute('max-inline-size', '680px')
   r.setAttribute('max-column-count', prefs.spread ? 2 : 1)
   r.toggleAttribute('animated', prefs.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -80,6 +99,7 @@ export async function open(id) {
   paint()
   try {
     await view.open(new File([buf], 'book.epub', { type: 'application/epub+zip' }))
+    if (!local.em) { const em = await measure(view, local); if (em) { local.em = em; await idb.set('local', id, local) } if (!R) return }
     wire(view)
     paint()
     const pos = book(id).pos
@@ -532,28 +552,42 @@ function search() {
 const INFO = { none: 'Nothing', pct: 'Percent of book', chpage: 'Page in chapter', chleft: 'Time left in chapter', bookleft: 'Time left in book', chapter: 'Chapter name', page: 'Page in book' }
 export function appearance() {
   const sw = Object.entries(THEMES).map(([k, [n, bg, fg]]) => `<button data-do="theme" data-v="${k}" style="background:${bg};color:${fg}" aria-pressed="${prefs.theme === k}"><b>Aa</b>${n}</button>`).join('')
+  // Opened from a book, the text settings are that book's own. Opened from Settings, they're for every book without its own.
+  const id = R?.id, set = (k, v) => { if (id) { looks[id] ??= Object.fromEntries(LOOK.map(x => [x, prefs[x]])); looks[id][k] = v; saveLooks(); own() } else prefs[k] = v; apply() }
+  const some = Object.keys(looks).filter(x => book(x)).length
+  const own = () => { $('#own').innerHTML = id ? `<p class="mute">${looks[id] ? `Only for ${esc(book(id).meta.title)}.` : `Changes here are only for ${esc(book(id).meta.title)}.`}</p>${looks[id] ? '<div class="row"><button class="btn quiet" data-do="every">Use in every book</button><button class="btn quiet" data-do="usual">Back to my usual</button></div>' : ''}`
+    : `<p class="mute">For every book that doesn’t have its own settings.${some ? ` ${some === 1 ? 'One book has its' : some + ' books have their'} own.` : ' To set one book differently, open it and choose Appearance there.'}</p>` }
   const step = (k, n, v) => `<div class="setting"><span>${n}</span><span class="stepper"><button data-do="step" data-k="${k}" data-v="-1" aria-label="Less ${n.toLowerCase()}">−</button><output id="o-${k}">${v}</output><button data-do="step" data-k="${k}" data-v="1" aria-label="More ${n.toLowerCase()}">+</button></span></div>`
-  const tog = (k, n) => `<label class="setting"><span>${n}</span><input type="checkbox" class="switch" data-change="tog" data-k="${k}" ${prefs[k] ? 'checked' : ''}></label>`
-  const pick = (k, n, o) => `<label class="setting"><span>${n}</span><select data-change="pick" data-k="${k}">${Object.entries(o).map(([v, t]) => `<option value="${v}" ${String(prefs[k]) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`
+  const tog = (k, n) => `<label class="setting"><span>${n}</span><input type="checkbox" class="switch" data-change="tog" data-k="${k}" ${(LOOK.includes(k) ? look(k) : prefs[k]) ? 'checked' : ''}></label>`
+  const pick = (k, n, o) => `<label class="setting"><span>${n}</span><select data-change="pick" data-k="${k}">${Object.entries(o).map(([v, t]) => `<option value="${v}" ${String(LOOK.includes(k) ? look(k) : prefs[k]) === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`
   const names = Object.fromEntries(Object.entries(THEMES).map(([k, [n]]) => [k, n]))
   const L = { size: v => v + ' px', leading: v => v.toFixed(1), margin: v => ({ 3: 'Slim', 5: 'Snug', 7: 'Normal', 9: 'Roomy', 11: 'Wide' }[v]) }
   const B = { size: [13, 34, 1], leading: [1.2, 2.2, .1], margin: [3, 11, 2] }
+  const again = () => { apply(); const y = $('#sheet').scrollTop; appearance(); $('#sheet').scrollTop = y }
   const apply = () => { savePrefs(); paint(); show(); $('#modes').hidden = prefs.theme !== 'auto' }
   sheet(`<h2>Appearance</h2><div class="themes">${sw}</div>
     <label class="setting"><span>Match the system’s light or dark mode</span><input type="checkbox" class="switch" data-change="auto" ${prefs.theme === 'auto' ? 'checked' : ''}></label>
     <div id="modes" ${prefs.theme === 'auto' ? '' : 'hidden'}>${pick('light', 'In light mode', names)}${pick('dark', 'In dark mode', names)}</div>
-    <label class="setting"><span>Typeface</span><select data-change="font">${Object.entries(FONTS).map(([k, [n]]) => `<option value="${k}" ${prefs.font === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-    ${step('size', 'Text size', L.size(prefs.size))}${step('leading', 'Line spacing', L.leading(prefs.leading))}${step('margin', 'Margins', L.margin(prefs.margin))}
+    <h3>Text</h3><div id="own"></div>
+    <label class="setting"><span>Typeface</span><select data-change="font">${Object.entries(FONTS).map(([k, [n]]) => `<option value="${k}" ${look('font') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+    ${step('size', 'Text size', L.size(look('size')))}${step('leading', 'Line spacing', L.leading(look('leading')))}${step('margin', 'Margins', L.margin(look('margin')))}
     ${pick('align', 'Text alignment', { justify: 'Justified', left: 'Left', book: "Publisher's own" })}${tog('hyphens', 'Hyphenate long words')}
     <h3>Always on the page</h3><p class="mute">Everything else appears when you tap the middle of the page.</p>
     ${pick('footL', 'Bottom left', INFO)}${pick('footC', 'Bottom middle', INFO)}${pick('footR', 'Bottom right', INFO)}${tog('bar', 'Progress bar')}${tog('edges', 'Page edges')}
     <h3>Pages</h3>${tog('spread', 'Two pages side by side on wide screens')}${tog('animate', 'Slide between pages')}${navigator.wakeLock ? pick('awake', 'Keep the screen on', { 0: 'Don’t', 5: '5 min a page', 10: '10 min a page', 20: '20 min a page', 999: 'While a book is open' }) : ''}${tog('confetti', 'Confetti every 10%')}`, {
     theme: b => { prefs.theme = b.dataset.v; apply(); document.querySelectorAll('.themes button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('[data-change=auto]').checked = false },
     auto: i => { prefs.theme = i.checked ? 'auto' : theme(); apply(); document.querySelectorAll('.themes button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === prefs.theme)) },
-    pick: i => { prefs[i.dataset.k] = i.dataset.k === 'awake' ? +i.value : i.value; apply(); stayAwake() },
-    font: i => { prefs.font = i.value; apply() }, tog: i => { prefs[i.dataset.k] = i.checked; apply() },
-    step: b => { const k = b.dataset.k, [lo, hi, s] = B[k]; prefs[k] = +Math.max(lo, Math.min(hi, prefs[k] + s * b.dataset.v)).toFixed(1); $('#o-' + k).textContent = L[k](prefs[k]); apply() },
+    pick: i => { if (LOOK.includes(i.dataset.k)) return set(i.dataset.k, i.value); prefs[i.dataset.k] = i.dataset.k === 'awake' ? +i.value : i.value; apply(); stayAwake() },
+    font: i => set('font', i.value), tog: i => { if (LOOK.includes(i.dataset.k)) return set(i.dataset.k, i.checked); prefs[i.dataset.k] = i.checked; apply() },
+    step: b => { const k = b.dataset.k, [lo, hi, s] = B[k]; const v = +Math.max(lo, Math.min(hi, look(k) + s * b.dataset.v)).toFixed(1); $('#o-' + k).textContent = L[k](v); set(k, v) },
+    usual: () => { delete looks[id]; saveLooks(); again() },
+    every: () => {
+      const was = Object.fromEntries(LOOK.map(k => [k, prefs[k]])), all = { ...looks }
+      Object.assign(prefs, looks[id]); for (const k in looks) delete looks[k]; saveLooks(); again()
+      toast('Every book now uses these settings', 'Undo', () => { Object.assign(prefs, was); Object.assign(looks, all); saveLooks(); savePrefs(); if ($('#sheet').open) again(); else if (R) { paint(); show() } })
+    },
   }, { clear: true })
+  own()
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (R) paint() })
 

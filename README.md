@@ -47,6 +47,10 @@ Choose **Listen** (the headphones, or the three dots on a phone). A voice reads 
 - Listening moves your place and counts toward your daily goal.
 - To free the space: Settings, Voice, **Remove the voice download**.
 
+## Text settings
+
+Open a book and choose Appearance to set the typeface, size, line spacing, margins and alignment for that book alone. **Use in every book** copies them everywhere. Appearance in Settings sets the usual look for books without their own. These choices stay on each device. Text size is evened out between books, so 22 looks like 22 whatever the publisher asked for.
+
 ## Trivia
 
 Cards turn up after some chapters and when you meet your daily goal, never in the middle of a page. While a voice is reading they wait until you pause. They collect in the Notebook, each with its source. For a book you're still reading, the source links stay off until you finish, because an interview can hold spoilers. Settings, Trivia sets how often cards appear or turns them off.

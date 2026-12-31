@@ -1,13 +1,10 @@
 // The one place the version lives. Change it whenever you upload changed files:
 // installed copies compare it with their own to know there is an update.
 self.DAYBREAK = {
-  "version": "1.10",
-  "date": "2026-12-30",
+  "version": "1.11",
+  "date": "2026-12-31",
   "notes": [
-    "Home shows just the books you’re reading. Swipe the covers to move between them",
-    "Your last seven days appear on Home as seven sunrises",
-    "Up next moved to the Library, as a filter beside All",
-    "Search frames clear when you go back to reading",
-    "Trivia packs have their own window in Settings, and you can add several at once"
+    "Text size means the same thing in every book, whatever size the publisher asked for",
+    "Typeface, size, spacing, margins and alignment can be set for one book: open it and choose Appearance"
   ]
 }

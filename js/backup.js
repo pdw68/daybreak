@@ -1,8 +1,8 @@
 // Backups: a small JSON file, or a ZIP that also holds every EPUB on this device.
-import { S, idb, book, prefs } from './store.js'
+import { S, idb, book, prefs, looks } from './store.js'
 const JSON_NAME = 'daybreak-backup.json'
 
-export const backupJSON = (files = {}) => JSON.stringify({ ...S, prefs, files })
+export const backupJSON = (files = {}) => JSON.stringify({ ...S, prefs, looks, files })
 
 // A plain, uncompressed ZIP. EPUBs are already compressed, so squeezing them again gains nothing.
 // Never let an EPUB be the first entry: it is a ZIP too, and macOS identifies a file by its first
