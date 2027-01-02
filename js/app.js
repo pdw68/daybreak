@@ -1,4 +1,4 @@
-import { APP, S, load, save, persist, mergeIn, onChange, idb, book, books, reading, queue, status, pct, setStatus, setQueue, moveQueue, finishedIn, lastOpened, marks, dropMark, putMark, journal,
+import { APP, S, load, save, persist, mergeIn, onChange, idb, book, books, reading, queue, status, pct, anytime, setAnytime, counts, setCounts, readText, tick, setStatus, setQueue, moveQueue, finishedIn, lastOpened, marks, dropMark, putMark, journal,
   dayKey, addDays, daySecs, goalSecs, sum, wpm, minsLeft, streak, dailyPace, esc, fmtMins, fmtDate, plural, dawn, prefs, savePrefs, looks, saveLooks, syncCfg, now } from './store.js'
 import { addFile, removeFile, removeBook, cover, loadCovers, loadHere, here } from './books.js'
 import { backupJSON, backupZip, openBackup } from './backup.js'
@@ -100,11 +100,11 @@ const SORTS = {
   author: ['Author', (a, b) => last(a.meta.author).localeCompare(last(b.meta.author)) || (a.meta.num ?? 0) - (b.meta.num ?? 0)],
   short: ['Shortest first', (a, b) => a.meta.story - b.meta.story],
 }
-const FILTERS = [['all', 'All'], ['next', 'Up next'], ['unread', 'Unread'], ['reading', 'Reading'], ['finished', 'Finished'], ['series', 'Series']]
+const FILTERS = [['all', 'All'], ['next', 'Up next'], ['unread', 'Unread'], ['reading', 'Reading'], ['anytime', 'Anytime'], ['finished', 'Finished'], ['series', 'Series']]
 const tile = b => `<li><button data-act="book" data-id="${b.id}"><span class="slot">${cover(b, here.has(b.id) ? '' : 'away')}</span>${here.has(b.id) ? '' : `<span class="cloud" title="Not on this device">${ic('cloud')}</span>`}
-  ${status(b) === 'reading' ? bar(b) : ''}<span class="t">${esc(b.meta.title)}</span><small>${esc(b.meta.author)}</small><small class="st">${status(b) === 'finished' ? `Finished ${fmtDate(b.status.finished, { month: 'short', year: 'numeric' })}` : status(b) === 'reading' ? `${pctText(b)}, ${fmtMins(minsLeft(b))} left` : fmtMins(minsLeft(b))}</small></button></li>`
+  ${status(b) === 'reading' ? bar(b) : ''}<span class="t">${esc(b.meta.title)}</span><small>${esc(b.meta.author)}</small><small class="st">${status(b) === 'finished' ? `Finished ${fmtDate(b.status.finished, { month: 'short', year: 'numeric' })}` : status(b) === 'reading' ? `${pctText(b)}, ${fmtMins(minsLeft(b))} left` : anytime(b) ? readText(b) || 'Anytime' : fmtMins(minsLeft(b))}</small></button></li>`
 const line = b => `<li><button data-act="book" data-id="${b.id}">${cover(b, here.has(b.id) ? '' : 'away')}<span class="mid"><span class="t">${esc(b.meta.title)}</span><small>${esc(b.meta.author)}</small>${status(b) === 'reading' ? bar(b) : ''}</span>
-  <small class="st">${here.has(b.id) ? '' : `<span title="Not on this device">${ic('cloud')}</span>`}${status(b) === 'finished' ? `Finished<br>${fmtDate(b.status.finished, { month: 'short', year: 'numeric' })}` : status(b) === 'reading' ? `${pctText(b)}<br>${fmtMins(minsLeft(b))} left` : fmtMins(minsLeft(b))}</small></button></li>`
+  <small class="st">${here.has(b.id) ? '' : `<span title="Not on this device">${ic('cloud')}</span>`}${status(b) === 'finished' ? `Finished<br>${fmtDate(b.status.finished, { month: 'short', year: 'numeric' })}` : status(b) === 'reading' ? `${pctText(b)}<br>${fmtMins(minsLeft(b))} left` : anytime(b) ? readText(b) || 'Anytime' : fmtMins(minsLeft(b))}</small></button></li>`
 const rack = l => prefs.view === 'list' ? `<ul class="lines">${l.map(line).join('')}</ul>` : `<ul class="grid">${l.map(tile).join('')}</ul>`
 function shelf() {
   const q = query.toLowerCase(), f = prefs.filter
@@ -116,7 +116,7 @@ function shelf() {
   }
   if (f === 'next') l = queue().filter(b => l.includes(b))
   else { if (f !== 'all') l = l.filter(b => status(b) === f); l.sort(SORTS[prefs.sort][1]) }
-  return l.length ? rack(l) : `<p class="empty">${q ? `Nothing matches “${esc(query)}”.` : f === 'next' ? 'Nothing lined up. Open an unread book and choose Add to Up next.' : books().length ? 'No books here right now.' : 'Your library is empty. Add some EPUBs to start.'}</p>`
+  return l.length ? rack(l) : `<p class="empty">${q ? `Nothing matches “${esc(query)}”.` : f === 'next' ? 'Nothing lined up. Open an unread book and choose Add to Up next.' : f === 'anytime' && !q ? 'For cookbooks, story collections and anything else you don’t read from cover to cover. Open a book’s details and switch on Anytime book.' : books().length ? 'No books here right now.' : 'Your library is empty. Add some EPUBs to start.'}</p>`
 }
 const library = () => `<header class="page"><h1>Library</h1><button class="btn" data-act="add">Add books</button></header>
   <div class="tools"><input id="q" type="search" placeholder="Search" aria-label="Search library" value="${esc(query)}">
@@ -152,6 +152,7 @@ function stats() {
 // ---------------------------------------------------------------- highlights
 const ofKind = (id, kind) => marks(id).filter(m => m.kind === kind && book(m.book) && !book(m.book).gone?.v)
 const place = m => `${m.chapter ? esc(m.chapter) + ', ' : ''}${Math.round(m.pct * 100)}%`
+const active = b => status(b) === 'reading' || (anytime(b) && lastOpened(b) > 0)
 const hasNote = b => !!journal(b.id).trim()
 function notebook() {
   if (markBook === 'random') { const cs = trivia.randoms(); return `<button class="backto" data-act="hl-book" data-id="">${ic('back')}All books</button><header class="page"><h1>Random trivia<small>${cs.length} of ${trivia.randomTotal()} collected</small></h1></header>${trivia.list(cs, true)}` }
@@ -166,8 +167,8 @@ function notebook() {
       ${triviaPanel(b)}`
   }
   // every book with something in it, plus whatever is being read now so a note can be started
-  const when = b => Math.max(b.journal?.at ?? 0, status(b) === 'reading' ? lastOpened(b) : 0, ...marks(b.id).map(m => m.at))
-  const luck = trivia.randoms().length, list = books().filter(b => hasNote(b) || marks(b.id).length || trivia.cardsOf(b).length || status(b) === 'reading').sort((a, b) => when(b) - when(a))
+  const when = b => Math.max(b.journal?.at ?? 0, active(b) ? lastOpened(b) : 0, ...marks(b.id).map(m => m.at))
+  const luck = trivia.randoms().length, list = books().filter(b => hasNote(b) || marks(b.id).length || trivia.cardsOf(b).length || active(b)).sort((a, b) => when(b) - when(a))
   return `<header class="page"><h1>Notebook</h1>${list.some(b => hasNote(b) || marks(b.id).length) ? '<button class="btn quiet" data-act="export-marks" data-id="">Export all</button>' : ''}</header>${list.length
     ? `<ul class="hlbooks">${list.map(b => { const hl = ofKind(b.id, 'highlight'), bm = ofKind(b.id, 'bookmark')
       const has = [hasNote(b) && 'Note', hl.length && plural(hl.length, 'highlight'), bm.length && plural(bm.length, 'bookmark'), trivia.cardsOf(b).length && plural(trivia.cardsOf(b).length, 'trivia card')].filter(Boolean).join(', ')
@@ -175,9 +176,9 @@ function notebook() {
     : luck ? '' : '<p class="empty">Your notes, highlights and bookmarks collect here, book by book, once you start reading.</p>'}${luck ? `<section class="panel"><button class="luck" data-act="hl-book" data-id="random"><b>Random trivia</b><span>${luck} of ${trivia.randomTotal()} collected</span></button></section>` : ''}`
 }
 function triviaPanel(b) {
-  const cs = trivia.cardsOf(b), of = trivia.totalOf(b), end = status(b) === 'finished'
+  const cs = trivia.cardsOf(b), of = trivia.totalOf(b), end = trivia.done(b)
   if (!of || (prefs.trivia === 'off' && !cs.length)) return ''
-  return `<section class="panel"><h2>Trivia<span>${cs.length} of ${of}</span></h2>${cs.length ? trivia.list(cs, end) : ''}${end ? '' : `<p class="mute">${cs.length ? 'More turn up' : 'Cards turn up'} as you read. Finishing the book reveals the rest and opens the source links, which could hold spoilers until then.</p>`}</section>`
+  return `<section class="panel"><h2>Trivia<span>${cs.length} of ${of}</span></h2>${cs.length ? trivia.list(cs, end) : ''}${end ? '' : `<p class="mute">${cs.length ? 'More turn up' : 'Cards turn up'} as you read. ${anytime(b) ? 'Ticking off everything in the contents' : 'Finishing the book'} reveals the rest and opens the source links, which could hold spoilers until then.</p>`}</section>`
 }
 
 // ---------------------------------------------------------------- shell
@@ -209,14 +210,15 @@ async function addFiles(files, restoring) {
 const pick = () => { const f = $('#file'); f.value = ''; f.click() }
 $('#file').onchange = e => { closeSheet(); addFiles(e.target.files) }
 
-async function openBook(id) {
+async function openBook(id, at) {
   if (!here.has(id)) return details(id)
   closeSheet(); hero = id
-  try { await reader.open(id) } catch (e) { toast(e.message) }
+  try { await reader.open(id); if (anytime(book(id)) && at !== 'mark') reader.openContents() } catch (e) { toast(e.message) }
 }
 document.addEventListener('open-book', e => openBook(e.detail))
 reader.whenClosed(() => { render(); cloud.sync() })
 
+const GUESS = /cook ?book|\brecipes\b|\bcooking\b|\bstories\b|short fiction|\bpoems\b|\bpoetry\b|\bessays\b|\banthology\b/i   // only ever a suggestion
 async function details(id) {
   const b = book(id), local = await idb.get('local', id).catch(() => null), s = status(b), on = here.has(id), secs = sum(b.secs)
   const notes = notesOf(b, local), act = { ...{
@@ -226,21 +228,26 @@ async function details(id) {
     finish: () => { setStatus(book(id), 'finished'); again() }, unfinish: () => { setStatus(book(id), book(id).pos ? 'reading' : 'unread'); again() },
     unread: () => { const b = book(id); b.pos = { cfi: null, pct: 0, at: now() }; b.ms = 0; setStatus(b, 'unread'); again() },
     when: i => { if (i.value) { setStatus(book(id), 'finished', i.value); render() } }, pick,
+    any: i => { setAnytime(book(id), i.checked ?? true); again(true) }, notany: () => { setAnytime(book(id), false); again() }, counts: i => { setCounts(book(id), i.checked); again(true) },
+    untick: () => { const b = book(id), had = Object.keys(b.done).filter(h => b.done[h].v); for (const h of had) tick(b, h, false); again(); toast('Checkmarks cleared', 'Undo', () => { for (const h of had) tick(book(id), h, true); render(); if ($('#sheet').open) details(id) }) },
     off: async () => { await removeFile(id); toast('Removed from this device. Your place and highlights are kept.'); again() },
     edit: () => editBook(id),
     del: () => sheet(`<h2>Remove ${esc(b.meta.title)}?</h2><p>This takes it out of your library on every synced device and removes the copy stored in this app. Your original file in iCloud Drive isn’t touched.</p><div class="row"><button class="btn danger" data-do="yes">Remove book</button><button class="btn quiet" data-do="no">Keep it</button></div>`, { yes: async () => { await removeBook(id); closeSheet(); render() }, no: () => details(id) }),
   } }
-  const again = () => { render(); details(id) }
+  const again = async stay => { const y = $('#sheet-body').scrollTop; render(); await details(id); if (stay === true) $('#sheet-body').scrollTop = y }
   const inQ = b.queue?.n != null && s === 'unread'
   sheet(`<div class="bookhead">${cover(b)}<div><h2>${esc(b.meta.title)}</h2><p>${esc(b.meta.author)}</p>${b.meta.series ? `<p class="mute">${seriesText(b)}</p>` : ''}
-      <p class="mute">${plural(b.meta.story, 'word')}, ${s === 'reading' ? `${pctText(b)} read, ${fmtMins(minsLeft(b))} left` : `about ${fmtMins(b.meta.story / wpm())}`}${secs >= 60 ? `. ${fmtMins(secs / 60)} spent so far` : ''}</p></div></div>
+      <p class="mute">${plural(b.meta.story, 'word')}, ${s === 'anytime' ? readText(b) || 'an Anytime book' : s === 'reading' ? `${pctText(b)} read, ${fmtMins(minsLeft(b))} left` : `about ${fmtMins(b.meta.story / wpm())}`}${secs >= 60 ? `. ${fmtMins(secs / 60)} spent so far` : ''}</p></div></div>
     ${s === 'reading' ? bar(b) : ''}
-    ${on ? `<button class="btn big" data-do="open">${s === 'reading' ? 'Continue reading' : s === 'finished' ? 'Open again' : 'Start reading'}</button>`
+    ${on ? `<button class="btn big" data-do="open">${s === 'reading' ? 'Continue reading' : s === 'finished' ? 'Open again' : s === 'anytime' ? 'Open' : 'Start reading'}</button>`
       : `<p class="note">This book isn’t on this device yet. Choose its EPUB from iCloud Drive and it picks up where you left off.</p><button class="btn big" data-do="pick">Choose file</button>`}
+    ${!b.any && s !== 'finished' && GUESS.test(b.meta.title) ? '<div class="note"><p>Is this one you’ll read here and there? An Anytime book stays off your Home screen and opens at its contents.</p><div class="row"><button class="btn quiet" data-do="any">Make it an Anytime book</button><button class="btn quiet" data-do="notany">No, I’ll read it through</button></div></div>' : ''}
     <div class="acts">${s === 'unread' ? `<button data-do="queue">${inQ ? 'Take out of Up next' : 'Add to Up next'}</button>${inQ ? '<button data-do="up">Move earlier</button><button data-do="down">Move later</button>' : ''}` : ''}
-      ${s !== 'finished' ? '<button data-do="finish">Mark as finished</button>' : '<button data-do="unfinish">Mark as not finished</button>'}
-      ${b.pos?.pct && s !== 'unread' ? '<button data-do="unread">Start over</button>' : ''}
+      ${s === 'anytime' ? readText(b) && Object.values(b.done ?? {}).some(x => x.v) ? '<button data-do="untick">Clear checkmarks</button>' : '' : s !== 'finished' ? '<button data-do="finish">Mark as finished</button>' : '<button data-do="unfinish">Mark as not finished</button>'}
+      ${b.pos?.pct && s !== 'unread' && s !== 'anytime' ? '<button data-do="unread">Start over</button>' : ''}
       <button data-do="edit">Edit details</button>${on ? `<button data-do="off">Free up space${local?.bytes ? ` (${(local.bytes / 1048576).toFixed(1)} MB)` : ''}</button>` : ''}<button data-do="del" class="danger">Remove from library</button></div>
+    <label class="setting"><span>Anytime book<small>For cookbooks, story collections and other books you don’t read cover to cover.</small></span><input type="checkbox" class="switch" data-change="any" ${anytime(b) ? 'checked' : ''}></label>
+    <label class="setting"><span>Count toward my goals<small>${counts(b) ? 'Time here adds to your daily goal and streak.' : 'Time here stays out of your daily goal and streak.'}</small></span><input type="checkbox" class="switch" data-change="counts" ${counts(b) ? 'checked' : ''}></label>
     ${s === 'finished' ? `<label class="setting"><span>Finished on</span><input type="date" data-change="when" value="${b.status.finished}" max="${dayKey()}"></label>` : ''}
     ${notes ? `<div class="desc">${notes.split(/\n{2,}/).map(p => `<p>${esc(p)}</p>`).join('')}</div>` : '<div class="acts"><button data-do="describe">Add a description</button></div>'}`, act)
 }
@@ -378,7 +385,7 @@ const ACTS = {
   view: () => { prefs.view = prefs.view === 'list' ? 'grid' : 'list'; savePrefs(); render() },
   filter: id => { prefs.filter = id; savePrefs(); render() },
   note: id => openNote(id), 'hl-book': id => { markBook = id; render(); scrollTo(0, 0) }, 'edit-mark': id => reader.editMark(S.marks[id]), 'rm-mark': id => reader.removeMark(S.marks[id]),
-  goto: async id => { const m = S.marks[id]; if (!here.has(m.book)) return details(m.book); await openBook(m.book); reader.jump(m.cfi) },
+  goto: async id => { const m = S.marks[id]; if (!here.has(m.book)) return details(m.book); await openBook(m.book, 'mark'); reader.jump(m.cfi) },
 }
 $('#app').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) ACTS[b.dataset.act](b.dataset.id) })
 main.addEventListener('input', e => { if (e.target.id === 'q') { query = e.target.value; $('#shelf').innerHTML = shelf() } })

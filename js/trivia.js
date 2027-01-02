@@ -1,7 +1,7 @@
 // Trivia cards: small surprises at the end of some chapters and when the daily goal is met.
 // trivia/random.json suits any book. trivia/books.json, and packs added by hand (S.packs), belong to one book each.
 // S.cards remembers which cards have turned up, and when.
-import { S, book, books, prefs, savePrefs, save, now, esc, status, pct } from './store.js'
+import { S, book, books, prefs, savePrefs, save, now, esc, status, pct, anytime, readCount } from './store.js'
 
 const ODDS = { rare: .2, some: .4, often: .75 }
 export const OFTEN = { off: 'Off', rare: 'Now and then', some: 'Sometimes', often: 'Often' }
@@ -19,7 +19,8 @@ export const packFor = b => b && (added().find(p => fits(p, b)) ?? shipped.find(
 const key = (p, c) => `${p ? p.id : 'random'}:${c.id}`
 
 // ---- what has been collected. Finishing a book turns over the rest of its pack.
-const done = b => status(b) === 'finished'
+const share = b => b.of?.v ? readCount(b) / b.of.v : 0
+export const done = b => anytime(b) ? share(b) >= 1 : status(b) === 'finished'
 export const cardsOf = b => { const p = packFor(b); return p ? p.cards.filter(c => done(b) || S.cards[key(p, c)]).sort((x, y) => (S.cards[key(p, x)] ?? Infinity) - (S.cards[key(p, y)] ?? Infinity)) : [] }
 export const totalOf = b => packFor(b)?.cards.length ?? 0
 export const randoms = () => random.filter(c => S.cards[key(null, c)]).sort((x, y) => S.cards[key(null, y)] - S.cards[key(null, x)])
@@ -32,7 +33,7 @@ export const list = (cs, open) => `<div class="cards">${cs.map(c => `<div class=
 
 // ---- dealing
 function deal(b) {
-  const p = packFor(b), at = pct(b), fresh = p ? p.cards.filter(c => !S.cards[key(p, c)] && (done(b) || (c.after ?? 0) <= at)) : []
+  const p = packFor(b), at = anytime(b) ? share(b) : pct(b), fresh = p ? p.cards.filter(c => !S.cards[key(p, c)] && (done(b) || (c.after ?? 0) <= at)) : []
   const unseen = random.filter(c => !S.cards[key(null, c)])
   const pick = a => a[Math.floor(Math.random() * a.length)]
   if (fresh.length && (Math.random() < .75 || !unseen.length)) return [p, pick(fresh)]

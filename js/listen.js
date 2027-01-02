@@ -212,6 +212,7 @@ audio.addEventListener('ended', async () => {
   const y = L.q[0]
   if (!y) { await keep(true); stop(); return H.finish() }
   const chapter = H.R().local.ticks.find(t => t[0] > x.word)?.[0]
+  H.passed(x.word - .5, y.word)
   if (chapter != null && y.word >= chapter && y.word < H.R().local.story && chapter - (H.R().local.ticks.findLast(t => t[0] < chapter)?.[0] ?? 0) >= 300) H.chapter()
   if (L.sleep && (L.sleep === 'chapter' ? chapter != null && y.word >= chapter : now() >= L.sleep)) { L.sleep = null; await keep(true); pause(); return toast('Sleep timer: stopped here') }
   sound(); follow(); keep()

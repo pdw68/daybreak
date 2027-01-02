@@ -47,6 +47,10 @@ Choose **Listen** (the headphones, or the three dots on a phone). A voice reads 
 - Listening moves your place and counts toward your daily goal.
 - To free the space: Settings, Voice, **Remove the voice download**.
 
+## Anytime books
+
+For cookbooks, story collections and other books you don't read from cover to cover. Open a book's details and switch on **Anytime book**. It leaves Home, gets its own filter in the Library, and opens at its contents, where each entry has a checkmark. Reading past the end of a story ticks it; recipes and other short pieces are ticked by hand. **Count toward my goals** is a separate switch on every book.
+
 ## Text settings
 
 Open a book and choose Appearance to set the typeface, size, line spacing, margins and alignment for that book alone. **Use in every book** copies them everywhere. Appearance in Settings sets the usual look for books without their own. These choices stay on each device. Text size is evened out between books, so 22 looks like 22 whatever the publisher asked for.

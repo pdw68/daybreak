@@ -68,13 +68,14 @@ export const persist = () => { clearTimeout(timer); return idb.set('kv', 'state'
 
 // ---- merging two devices. Each part of a record carries its own time, newest wins.
 const newer = (a, b) => !a ? b : !b ? a : (b.at ?? 0) > (a.at ?? 0) ? b : a
+const eachNewer = (x = {}, y = {}) => { const o = { ...x }; for (const k in y) o[k] = newer(o[k], y[k]); return o }
 export function merge(a, b) {
   const out = blank()
   for (const id of new Set([...Object.keys(a.books), ...Object.keys(b.books)])) {
     const x = a.books[id], y = b.books[id]
     if (!x || !y) { out.books[id] = x ?? y; continue }
     const r = { id }
-    for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) if (k !== 'id') r[k] = k === 'secs' ? maxEach(x.secs, y.secs) : k === 'journal' ? mergeJournal(x.journal, y.journal) : k === 'ms' ? Math.max(x.ms ?? 0, y.ms ?? 0) : newer(x[k], y[k])
+    for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) if (k !== 'id') r[k] = k === 'secs' ? maxEach(x.secs, y.secs) : k === 'journal' ? mergeJournal(x.journal, y.journal) : k === 'ms' ? Math.max(x.ms ?? 0, y.ms ?? 0) : k === 'done' ? eachNewer(x.done, y.done) : newer(x[k], y[k])
     out.books[id] = r
   }
   for (const id of new Set([...Object.keys(a.marks), ...Object.keys(b.marks)])) out.marks[id] = newer(a.marks[id], b.marks[id])
@@ -111,11 +112,22 @@ const maxEach = (x = {}, y = {}) => { const o = { ...x }; for (const k in y) o[k
 export const mergeIn = other => { S = merge(S, Object.assign(blank(), other)); save({ remote: true }) }
 
 // ---- books
-// record: { id, meta:{title,author,series,num,words,story,at}, pos:{cfi,pct,at}, status:{v,finished,at}, queue:{n,at}, gone:{v,at}, secs:{device:n}, ms }
+// record: { id, meta:{title,author,series,num,words,story,at}, pos:{cfi,pct,at}, status:{v,finished,at}, queue:{n,at}, gone:{v,at}, secs:{device:n}, ms,
+//           any:{v,at} an Anytime book, count:{v,at} false keeps it out of the goals, done:{href:{v,at}} ticked in the contents, of:{v,at} how many can be }
 export const now = () => Date.now()
 export const books = () => Object.values(S.books).filter(b => !b.gone?.v)
 export const book = id => S.books[id]
-export const status = b => b.status?.v ?? 'unread'
+// Anytime books (cookbooks, story collections) aren't read from cover to cover, so they're never unread, reading or finished.
+// What they were before is kept underneath and comes back if the switch is turned off.
+export const anytime = b => !!b?.any?.v
+export const status = b => anytime(b) ? 'anytime' : b.status?.v ?? 'unread'
+export const setAnytime = (b, on) => { b.any = { v: on, at: now() }; if (!on && status(b) === 'unread' && b.pos?.cfi) b.status = { v: 'reading', at: now() }; save() }
+export const counts = b => b?.count?.v !== false
+export const setCounts = (b, on) => { b.count = { v: on, at: now() }; save() }
+export const ticked = (b, h) => !!b.done?.[h]?.v
+export const tick = (b, h, on) => { (b.done ??= {})[h] = { v: on, at: now() }; save() }
+export const readCount = b => Object.values(b.done ?? {}).filter(x => x.v).length
+export const readText = b => b.of?.v ? `${readCount(b)} of ${b.of.v} read` : ''
 export const pct = b => status(b) === 'finished' ? 1 : b.pos?.pct ?? 0
 export const lastOpened = b => b.opened?.at ?? 0
 export const reading = () => books().filter(b => status(b) === 'reading').sort((a, b) => lastOpened(b) - lastOpened(a))
@@ -129,7 +141,7 @@ export const moveQueue = (b, dir) => {
   q.forEach((x, n) => { if (x.queue.n !== n + 1) x.queue = { n: n + 1, at: now() } })
   save()
 }
-export const finishedIn = y => books().filter(b => status(b) === 'finished' && b.status.finished?.startsWith(String(y)))
+export const finishedIn = y => books().filter(b => status(b) === 'finished' && counts(b) && b.status.finished?.startsWith(String(y)))
   .sort((a, b) => b.status.finished.localeCompare(a.status.finished))
 
 // ---- marks: bookmarks and highlights
@@ -145,9 +157,10 @@ export const daySecs = k => sum(S.days[k])
 export const goalSecs = () => S.goals.daily * 60
 export function credit(id, secs, words) {
   if (!(secs > 0)) return
+  const b = S.books[id]; b.secs ??= {}; b.secs[device] = Math.round((b.secs[device] ?? 0) + secs)
+  if (!counts(b)) { save(); return false }
   const k = dayKey(), before = daySecs(k)
   const d = S.days[k] ??= {}; d[device] = Math.round((d[device] ?? 0) + secs)
-  const b = S.books[id]; b.secs ??= {}; b.secs[device] = Math.round((b.secs[device] ?? 0) + secs)
   const wpm = words / (secs / 60)
   if (words > 0 && wpm > 80 && wpm < 900) { const s = S.speed[device] ??= { w: 0, s: 0 }; s.w += words; s.s = Math.round(s.s + secs) }
   save()

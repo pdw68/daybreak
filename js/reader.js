@@ -1,6 +1,6 @@
 import '../vendor/foliate/view.js'
 import { Overlayer } from '../vendor/foliate/overlayer.js'
-import { S, idb, book, now, save, persist, prefs, savePrefs, LOOK, looks, saveLooks, marks, putMark, dropMark, credit, wpm, status, setStatus, pct as bookPct, esc, fmtMins, plural, dawn, queue, streak, lastOpened } from './store.js'
+import { S, idb, book, now, save, persist, prefs, savePrefs, LOOK, looks, saveLooks, marks, putMark, dropMark, credit, wpm, status, setStatus, pct as bookPct, anytime, ticked, tick, readText, esc, fmtMins, plural, dawn, queue, streak, lastOpened } from './store.js'
 import { words } from './books.js'
 import { confetti } from './confetti.js'
 import { sheet, toast, closeSheet } from './ui.js'
@@ -102,6 +102,7 @@ export async function open(id) {
     if (!local.em) { const em = await measure(view, local); if (em) { local.em = em; await idb.set('local', id, local) } if (!R) return }
     wire(view)
     paint()
+    if (anytime(book(id))) { await itemize(); if (!R) return }
     const pos = book(id).pos
     await view.init({ lastLocation: pos?.cfi, showTextStart: !pos?.cfi })
     if (!R) return
@@ -279,7 +280,7 @@ let fade
 function showBack() {
   const b = $('#r-back'); clearTimeout(fade)
   b.hidden = !R?.jumped; b.classList.toggle('fresh', !!R?.jumped)
-  if (R?.jumped) { b.textContent = `Back to ${Math.round(R.jumped.pct * 100)}%`; fade = setTimeout(() => b.classList.remove('fresh'), 6000) }
+  if (R?.jumped) { b.textContent = anytime(book(R.id)) ? 'Back to where you were' : `Back to ${Math.round(R.jumped.pct * 100)}%`; fade = setTimeout(() => b.classList.remove('fresh'), 6000) }
 }
 async function go(target) { leap(); await R.view.goTo(target); el.classList.remove('chrome') }
 
@@ -308,14 +309,14 @@ function moved(d) {
   else if (R.ready && now() - R.input < 3000 && old && (old.from !== from || old.index !== i)) {
     const step = from - old.from, jump = R.skip || Math.abs(step) > 2500
     R.skip = false
-    if (!jump) settle(step > 0 ? step : 0); else R.turn = now()
+    if (!jump) settle(step > 0 ? step : 0); else { R.turn = now(); R.start = from }
     if (!jump && R.jumped && ++R.seen > 15) { R.jumped = null; R.seen = 0; showBack() }
     const b = book(R.id)
     b.pos = { cfi: d.cfi, pct: +p.toFixed(5), at: now() }
     save()
     if (trivia.showing()) trivia.hide()
     if (R.found && !jump && now() - R.found > 800) unframe()   // the page settling after the jump isn't a page turn
-    if (!jump) { milestone(old.pct, p); chapterEnd(old.from, from) }
+    if (!jump) { milestone(old.pct, p); passed(old.from, from); chapterEnd(old.from, from) }
   }
   show()
 }
@@ -324,7 +325,30 @@ function chapterEnd(a, z) {
   const t = R.local.ticks, i = t.findLastIndex(x => x[0] > a + 1 && x[0] <= z + 1)
   if (i > 0 && t[i][0] - t[i - 1][0] >= 300 && z < R.local.story) trivia.maybe('chapter')
 }
+// ---- Anytime books: the contents is a checklist
+// Every entry that can be ticked: the innermost ones, leaving out covers, copyright pages and the like.
+const SKIP = /^(cover|front ?cover|title ?page|half ?title|copyright.*|(table of )?contents|dedication|epigraph|frontispiece|acknowledge?ments?|about the (author|editor|publisher)s?|also by.*|(other )?(books|titles) by.*|praise.*|newsletter.*|index|credits|permissions|colophon|notes|bibliography)$/i
+async function itemize() {
+  const { local, cum, id } = R, bk = R.view.book
+  if (!local.items) {
+    const at = [], leaf = []
+    const walk = async a => { for (const t of a ?? []) { let i; try { i = (await bk.resolveHref(t.href))?.index } catch {}; if (i != null) { at.push(i); if (!t.subitems?.length) leaf.push([t.href, i, t.label?.trim() ?? '']) } await walk(t.subitems) } }
+    await walk(bk.toc)
+    local.items = leaf.filter(([h, i, n], k) => !SKIP.test(n) && cum[i] < local.story && leaf.findIndex(x => x[0] === h) === k).map(([h, i]) => {
+      const end = Math.min(local.story, cum[Math.min(...at.filter(x => x > i), cum.length - 1)])
+      return { h, from: cum[i], end, alone: at.filter(x => x === i).length === 1 }   // sharing a file with others, there's no telling where it ends
+    }).filter(x => x.end - x.from >= 30)
+    if (await idb.get('local', id)) await idb.set('local', id, local)
+  }
+  const b = book(id); if (b.of?.v !== local.items.length) { b.of = { v: local.items.length, at: now() }; save() }
+}
+// Reading past the end of something ticks it, unless it was joined past the halfway point. Short pieces such as recipes are left to you.
+function passed(a, z) {
+  const b = R && book(R.id); if (!anytime(b)) return
+  for (const x of R.local.items ?? []) if (x.alone && x.end > a + 1 && x.end <= z + 1 && x.end - x.from >= 300 && (R.start ?? 0) <= (x.from + x.end) / 2 && !ticked(b, x.h)) { tick(b, x.h, true); if (!voice.playing()) toast(readText(b)) }
+}
 function milestone(a, z) {
+  if (anytime(book(R.id))) return
   const b = book(R.id), hit = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => n / 10).findLast(m => a < m && z >= m)
   if (!hit || (b.ms ?? 0) >= hit) return
   b.ms = hit; save()
@@ -336,6 +360,7 @@ function finish() {
   if (!R) return
   const b = book(R.id)
   settle(0)
+  if (anytime(b)) { const n = readText(b); passed(R.at.from, Infinity); if (readText(b) === n) toast('That’s the last page'); return }
   const first = status(b) !== 'finished', cards = trivia.totalOf(b)
   trivia.leave()
   if (first) { b.ms = 1; setStatus(b, 'finished') }
@@ -364,16 +389,16 @@ function show() {
   const nextTick = R.local.ticks.find(t => t[0] > from + 1)?.[0] ?? story
   const m = Math.max(0, nextTick - from) / wpm()
   const [n, of] = chapterPages(), book_ = p < 1 ? `${fmtMins((story - from) / wpm())} left in the book` : 'You’ve reached the end'
-  const say = { none: '', pct: `${Math.floor(p * 100)}%`, chpage: `${n} / ${of}`, chleft: inStory() ? `${fmtMins(m)} left in chapter` : '', bookleft: book_, chapter: inStory() ? chapter : 'After the story', page: page ? `p. ${page}` : '' }
+  const any = anytime(book(R.id)), say = { none: '', pct: any ? '' : `${Math.floor(p * 100)}%`, chpage: `${n} / ${of}`, chleft: inStory() ? `${fmtMins(m)} left in chapter` : '', bookleft: any ? '' : book_, chapter: inStory() ? chapter : 'After the story', page: page ? `p. ${page}` : '' }
   for (const k of ['footL', 'footC', 'footR']) $('#r-' + k).textContent = say[prefs[k]] ?? ''
   $('#r-ch').textContent = say.chapter
   $('#r-chinfo').textContent = `Chapter: page ${n} of ${of}`
   $('#r-chleft').textContent = say.chleft ? `${fmtMins(m)} left` : ''
-  $('#r-pct').textContent = `Book: ${say.pct}${page ? `, page ${page}${R.lastPage ? ` of ${R.lastPage}` : ''}` : ''}`
+  $('#r-pct').textContent = any ? readText(book(R.id)) : `Book: ${say.pct}${page ? `, page ${page}${R.lastPage ? ` of ${R.lastPage}` : ''}` : ''}`
   $('#r-range').value = Math.round(p * 1000)
-  $('#r-book').textContent = p < 1 ? `${fmtMins((story - from) / wpm())} left` : 'The end'
+  $('#r-book').textContent = any ? '' : p < 1 ? `${fmtMins((story - from) / wpm())} left` : 'The end'
   $('#r-scrub').classList.remove('drag'); $('#r-scrub').style.cssText = ''
-  $('#r-done').hidden = !(status(book(R.id)) !== 'finished' && (R.at.to >= story - 1))
+  $('#r-done').hidden = !(!any && status(book(R.id)) !== 'finished' && (R.at.to >= story - 1))
   const mk = here()
   $('#r-mark').setAttribute('aria-pressed', !!mk); $('#r-mark').setAttribute('aria-label', mk ? 'Remove bookmark' : 'Bookmark this page'); el.classList.toggle('marked', !!mk)
 }
@@ -465,25 +490,29 @@ export function editMark(m) {
 export const copy = t => navigator.clipboard?.writeText(t).then(() => toast('Copied'), () => toast('Copying was blocked by the browser'))
 
 // ---- contents and marks
-function contents(tab = 'chapters') {
+// An Anytime book opens here, with the page it was left at one tap away.
+export const openContents = () => { if (R?.view.book.toc?.length) contents('chapters', true) }
+function contents(tab = 'chapters', opening) {
+  const b = book(R.id), any = anytime(b), can = new Set(any ? R.local.items?.map(x => x.h) : []), left = any && opening && b.pos?.cfi
   const flat = []; const walk = (a, d) => a?.forEach(t => { flat.push({ ...t, d }); walk(t.subitems, d + 1) }); walk(R.view.book.toc, 0)
   const curLabel = R.at.chapter
-  const ch = flat.map((t, i) => `<li><button class="toc" data-do="href" data-v="${i}" style="padding-left:${t.d * 18 + 4}px" ${t.label?.trim() === curLabel ? 'aria-current="true"' : ''}><span>${esc(t.label?.trim() || 'Untitled')}</span><i></i></button></li>`).join('')
+  const ch = flat.map((t, i) => `<li${any ? ' class="any"' : ''}>${can.has(t.href) ? `<button class="chk" data-do="tick" data-v="${i}" role="checkbox" aria-checked="${ticked(b, t.href)}" aria-label="Read: ${esc(t.label?.trim())}"></button>` : any ? '<span class="chk"></span>' : ''}<button class="toc" data-do="href" data-v="${i}" style="padding-left:${t.d * 18 + 4}px" ${t.label?.trim() === curLabel ? 'aria-current="true"' : ''}><span>${esc(t.label?.trim() || 'Untitled')}</span><i></i></button></li>`).join('')
   const mk = marks(R.id).map(m => `<li class="two"><button data-do="mark" data-v="${m.id}"><span class="mk" style="--c:${COLORS[m.color] ?? 'var(--mute)'}">${esc(m.text || 'Bookmark')}</span>${m.note ? `<em>${esc(m.note)}</em>` : ''}<small>${m.kind === 'bookmark' ? 'Bookmark' : 'Highlight'} at ${Math.round(m.pct * 100)}%${m.chapter ? ', ' + esc(m.chapter) : ''}</small></button><button class="rm" data-do="rm" data-v="${m.id}">Remove</button></li>`).join('')
   sheet(`<div class="tabs stick" role="tablist">${[['chapters', 'Chapters'], ['marks', 'Marks']].map(([k, n]) => `<button role="tab" data-do="tab" data-v="${k}" aria-selected="${k === tab}">${n}</button>`).join('')}</div>
-    <div data-tab="chapters"><ul class="list">${ch || '<li class="mute">This book has no table of contents.</li>'}</ul></div>
+    <div data-tab="chapters">${any ? `<div class="anyhead">${left ? '<button class="btn" data-do="resume">Pick up where you left off</button>' : ''}<p id="anyread" class="mute">${readText(b)}</p></div>` : ''}<ul class="list">${ch || '<li class="mute">This book has no table of contents.</li>'}</ul></div>
     <div data-tab="marks"><ul class="list">${mk || '<li class="mute">Nothing marked yet. Select some text to highlight it, or tap the middle of the page and then the ribbon to bookmark it.</li>'}</ul></div>`, {
     tab: b => { setTab(b.dataset.v); $('#sheet-body').scrollTop = 0 },
-    href: b => { closeSheet(); go(flat[b.dataset.v].href) },
+    href: b => { closeSheet(); go(flat[b.dataset.v].href) }, resume: () => closeSheet(),
+    tick: x => { const h = flat[x.dataset.v].href, on = !ticked(book(R.id), h); tick(book(R.id), h, on); for (const y of document.querySelectorAll('#sheet-body [data-do=tick]')) if (flat[y.dataset.v].href === h) y.setAttribute('aria-checked', on); $('#anyread').textContent = readText(book(R.id)); show() },
     mark: b => { closeSheet(); go(S.marks[b.dataset.v].cfi) },
     rm: b => { removeMark(S.marks[b.dataset.v]); b.closest('li').remove() },
   }, { wide: true })
   const setTab = k => { document.querySelectorAll('#sheet-body [data-tab]').forEach(x => x.hidden = x.dataset.tab !== k); document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x.dataset.v === k)) }
   setTab(tab)
   const c = $('.list [aria-current]'), sb = $('#sheet-body')
-  if (tab === 'chapters' && c) sb.scrollTop = c.offsetTop - sb.clientHeight / 2
+  if (tab === 'chapters' && c && !opening) sb.scrollTop = c.offsetTop - sb.clientHeight / 2
   const spots = [...document.querySelectorAll('.toc i')]
-  starts(flat).then(l => l?.forEach((t, i) => { if (spots[i]) spots[i].textContent = t }), e => console.error(e))
+  starts(flat).then(l => l?.forEach((t, i) => { if (spots[i]) spots[i].textContent = any && /%/.test(t) ? '' : t }), e => console.error(e))
 }
 
 // Where each chapter begins: the page number when the book carries page numbers, otherwise a
@@ -609,7 +638,7 @@ const listen = () => { menu(false); voice.on() ? voice.stop() : voice.start() }
 function menu(open) { $('#r-menu').hidden = !open; $('#r-more').setAttribute('aria-expanded', !!open); $('#r-menu [data-m=listen]').lastChild.data = voice.on() ? 'Stop listening' : 'Listen'; if (open) $('#r-menu button').focus({ preventScroll: true }) }
 $('#r-more').onclick = () => menu($('#r-menu').hidden)
 $('#r-menu').onclick = e => { const m = e.target.closest('[data-m]')?.dataset.m; if (m === 'listen') listen(); else if (m) { menu(false); appearance() } }
-voice.attach({ R: () => R, paint: () => paint(), awake: () => stayAwake(), milestone: (a, z) => milestone(a, z), finish: () => finish(), chapter: () => trivia.maybe('chapter'), goal: () => trivia.maybe('goal'), quiet: () => trivia.bring() })
+voice.attach({ R: () => R, paint: () => paint(), awake: () => stayAwake(), milestone: (a, z) => milestone(a, z), finish: () => finish(), passed: (a, z) => passed(a, z), chapter: () => trivia.maybe('chapter'), goal: () => trivia.maybe('goal'), quiet: () => trivia.bring() })
 trivia.attach({ id: () => R?.id, busy: () => voice.playing() || !!R?.sel || !!document.querySelector('#sheet').open })
 document.querySelector('#sheet').addEventListener('close', () => trivia.bring())
 $('#r-mark').onclick = () => bookmark()

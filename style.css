@@ -172,3 +172,9 @@ input[type=range]{width:100%;accent-color:#8a6be0;height:36px;margin:0}
 
 /* The book's page is a frame of its own. If its light or dark doesn't match ours, browsers paint a solid white (or near-black) sheet behind it, so follow the reading theme, not the system. */
 #reader{color-scheme:light}#reader.dark{color-scheme:dark}
+
+/* anytime books */
+.setting small{display:block;color:var(--mute);font-size:13.5px;line-height:1.35;margin-top:2px}.acts+.setting{border-top:1px solid var(--line)}.note .row{margin-top:10px}.btn.big+.note{margin:16px 0}
+.list li.any{display:flex;align-items:stretch}.list li.any .toc{flex:1;min-width:0}.list .chk{flex:none;width:44px;padding:0;display:grid;place-items:center}
+button.chk:before{content:'';width:24px;height:24px;border-radius:50%;border:2px solid var(--mute);background:center/15px no-repeat}button.chk[aria-checked=true]:before{border-color:#f0a04b;background-color:#f0a04b;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23221a3a' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 13l5 5L20 7'/%3E%3C/svg%3E")}
+.anyhead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:16px 4px 8px}

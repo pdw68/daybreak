@@ -1,9 +1,11 @@
 // The one place the version lives. Change it whenever you upload changed files:
 // installed copies compare it with their own to know there is an update.
 self.DAYBREAK = {
-  "version": "1.12",
-  "date": "2027-01-01",
+  "version": "1.13",
+  "date": "2027-01-02",
   "notes": [
-    "Light themes fill the whole page when your device is in dark mode, and dark themes do in light mode"
+    "Anytime books, for cookbooks, story collections and anything else you don’t read cover to cover. Turn it on in a book’s details",
+    "They stay off Home, open at their contents, and have checkmarks instead of a percent",
+    "Count toward my goals, a switch for each book"
   ]
 }
